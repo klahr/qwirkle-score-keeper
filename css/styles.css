@@ -157,6 +157,7 @@ main {
 
   .button-secondary:hover,
   .swap-button:hover,
+  .fullscreen-button:hover,
   .scoreboard-player:not([aria-current="true"], :active):hover {
     background: var(--color-subtle);
   }
@@ -283,12 +284,50 @@ a.button-secondary {
   margin-top: 1.5rem;
 }
 
-.play-heading {
+.play-top {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.75rem;
+}
+
+.play-heading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
   white-space: nowrap;
+}
+
+/* The negative margins line the icon up with the page edge and keep the row as low as the heading. */
+.fullscreen-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--touch-size);
+  margin: -0.25rem -0.75rem -0.25rem 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-muted);
+}
+
+.fullscreen-button svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.75;
+}
+
+.fullscreen-button[aria-pressed="false"] .fullscreen-exit,
+.fullscreen-button[aria-pressed="true"] .fullscreen-enter {
+  display: none;
 }
 
 .play-turn {
