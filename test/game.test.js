@@ -10,6 +10,7 @@ import {
   playerTotal,
   recordTurn,
   saveGame,
+  setCurrentPlayer,
 } from '../js/logic/game.js';
 
 function fakeStorage() {
@@ -133,6 +134,38 @@ test('records a swap or pass as a turn of 0 and moves to the next player', () =>
   assert.deepEqual(game.players.map(({ id }) => playerTotal(game, id)), [5, 0]);
   saveGame(storage, game);
   assert.deepEqual(loadGame(storage), game);
+});
+
+test('overrides the current player without recording a turn, and saves it', () => {
+  const storage = fakeStorage();
+  const game = recordTurn(createGame(somePlayers(4)).game, 5);
+  const overridden = setCurrentPlayer(game, 'id-3');
+  assert.equal(currentPlayer(overridden).id, 'id-3');
+  assert.deepEqual(overridden.turns, game.turns);
+  assert.equal(currentPlayer(game).id, 'id-1');
+  saveGame(storage, overridden);
+  assert.deepEqual(loadGame(storage), overridden);
+});
+
+test('continues after the player who scored following an override, wrapping around', () => {
+  const { game } = createGame(somePlayers(4));
+  for (const [chosen, following] of [['id-2', 'id-3'], ['id-3', 'id-0'], ['id-0', 'id-1']]) {
+    const next = recordTurn(setCurrentPlayer(game, chosen), 7);
+    assert.deepEqual(next.turns.map(({ playerId }) => playerId), [chosen]);
+    assert.equal(currentPlayer(next).id, following);
+  }
+});
+
+test('an override can go back to a player who already played', () => {
+  let game = recordTurn(recordTurn(createGame(somePlayers(3)).game, 1), 2);
+  game = recordTurn(setCurrentPlayer(game, 'id-0'), 3);
+  assert.equal(currentPlayer(game).id, 'id-1');
+  assert.deepEqual(game.players.map(({ id }) => playerTotal(game, id)), [4, 2, 0]);
+});
+
+test('ignores an override to someone who is not in the game', () => {
+  const { game } = createGame(somePlayers(2));
+  assert.deepEqual(setCurrentPlayer(game, 'unknown'), game);
 });
 
 test('a player without turns has a total of 0', () => {

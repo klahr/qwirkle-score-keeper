@@ -1,4 +1,12 @@
-import { currentPlayer, loadGame, parseScore, playerTotal, recordTurn, saveGame } from '../logic/game.js';
+import {
+  currentPlayer,
+  loadGame,
+  parseScore,
+  playerTotal,
+  recordTurn,
+  saveGame,
+  setCurrentPlayer,
+} from '../logic/game.js';
 import { SAVE_ERROR, element, playerBadge } from './elements.js';
 
 const GRID_SCORES = Array.from({ length: 15 }, (_, index) => index + 1);
@@ -14,16 +22,25 @@ const swapButton = document.getElementById('play-swap');
 const errorText = document.getElementById('play-error');
 const status = document.getElementById('play-status');
 
-function scoreboardItem(game, player) {
-  const item = element('li', 'scoreboard-player');
-  item.append(
+function scoreboardItem(game, player, onChoose) {
+  const item = element('li', '');
+  const button = element('button', 'scoreboard-player');
+  const total = playerTotal(game, player.id);
+  const label = `${player.name}, total ${total}`;
+  button.type = 'button';
+  button.append(
     playerBadge(player),
     element('span', 'scoreboard-name', player.name),
-    element('span', 'scoreboard-total', playerTotal(game, player.id)),
+    element('span', 'scoreboard-total', total),
   );
   if (player.id === game.currentPlayerId) {
-    item.setAttribute('aria-current', 'true');
+    button.setAttribute('aria-current', 'true');
+    button.setAttribute('aria-label', label);
+  } else {
+    button.setAttribute('aria-label', `${label}. Make it their turn`);
   }
+  button.addEventListener('click', () => onChoose(player.id));
+  item.append(button);
   return item;
 }
 
@@ -46,13 +63,33 @@ export function startPlay(storage) {
     empty.hidden = Boolean(game);
     gameSection.hidden = !game;
     heading.replaceChildren(...(game ? turnHeading(currentPlayer(game)) : ['Play']));
-    scoreboard.replaceChildren(...(game?.players ?? []).map((player) => scoreboardItem(game, player)));
+    // The buttons are replaced, so keep the keyboard focus on the same player.
+    const focused = [...scoreboard.children].findIndex((item) => item.contains(document.activeElement));
+    scoreboard.replaceChildren(...(game?.players ?? []).map((player) => scoreboardItem(game, player, choosePlayer)));
+    scoreboard.children[focused]?.firstElementChild.focus();
   }
 
   function open() {
     scoreInput.value = '';
     showScoreError('');
     status.textContent = '';
+    render();
+  }
+
+  // Leaves a typed score in place, so the player can be corrected before adding it.
+  function choosePlayer(playerId) {
+    status.textContent = '';
+    const game = loadGame(storage);
+    if (!game) {
+      render();
+      return;
+    }
+    const next = setCurrentPlayer(game, playerId);
+    if (!saveGame(storage, next)) {
+      status.textContent = SAVE_ERROR;
+      return;
+    }
+    status.textContent = `It’s now ${currentPlayer(next).name}’s turn.`;
     render();
   }
 

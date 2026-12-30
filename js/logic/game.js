@@ -64,6 +64,11 @@ export function recordTurn(game, score) {
   };
 }
 
+// Returns the game with this player up next, without recording a turn for anyone skipped.
+export function setCurrentPlayer(game, playerId) {
+  return game.players.some(({ id }) => id === playerId) ? { ...game, currentPlayerId: playerId } : game;
+}
+
 export function playerTotal(game, playerId) {
   return game.turns
     .filter((turn) => turn.playerId === playerId)
