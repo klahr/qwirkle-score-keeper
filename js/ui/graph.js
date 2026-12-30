@@ -1,4 +1,4 @@
-import { averageValues, axisTicks, scoreSeries, spreadLabels, valuesUntil } from '../logic/graph.js';
+import { averagePoints, axisTicks, curveBetween, curveUntil, scoreSeries, smoothCurve, spreadLabels } from '../logic/graph.js';
 import { animate } from './animate.js';
 import { element, playerBadge } from './elements.js';
 
@@ -12,7 +12,6 @@ const MIN_TOP_SCORE = 10;
 const AVERAGE = { name: 'Average', color: 'var(--color-average)', emoji: '📊' };
 
 const GROW_MS = 400;
-const GROW_STEPS = 10;
 const REPLAY_MS = 2500;
 // Lets the ranking above the graph arrive first.
 const REPLAY_DELAY_MS = 400;
@@ -27,21 +26,6 @@ function drawing(className, paths) {
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.append(...paths);
   return svg;
-}
-
-// The lines in a group that can be scaled, cut off where the graph ends on the right.
-function lineGroup(lines, clipId) {
-  const clip = document.createElementNS(SVG, 'clipPath');
-  clip.id = clipId;
-  const area = document.createElementNS(SVG, 'rect');
-  Object.entries({ x: -5, y: -5, width: 105, height: 110 }).forEach(([name, value]) => area.setAttribute(name, value));
-  clip.append(area);
-  const clipped = document.createElementNS(SVG, 'g');
-  clipped.setAttribute('clip-path', `url(#${clipId})`);
-  const group = document.createElementNS(SVG, 'g');
-  group.append(...lines);
-  clipped.append(group);
-  return { group, nodes: [clip, clipped] };
 }
 
 function path(className, d, color) {
@@ -59,67 +43,98 @@ function placed(node, side, percent) {
   return node;
 }
 
-function topScore(series, turn) {
-  return Math.max(MIN_TOP_SCORE, ...series.map(({ values }) => values[turn]));
+// Where a curve ends: its last segment's end.
+function tip(curve) {
+  return curve.at(-1)[3];
 }
 
-// Makes room for the latest turn by squeezing the lines from their old scale, while the ends follow.
-function growLatestTurn(series, { group, dots, labels, leaders }) {
-  const turnCount = series[0].values.length - 1;
-  const options = { duration: GROW_MS };
-  if (turnCount === 1) {
-    animate(group, { transform: ['scaleX(0)', 'scaleX(1)'] }, options);
-    [...dots, ...leaders, ...labels].forEach((node) => animate(node, { opacity: [0, 1] }, options));
-    return;
-  }
-  const top = topScore(series, turnCount);
-  const oldTop = topScore(series, turnCount - 1);
-  const scaleAt = (progress) => ({
-    x: 1 + (1 - progress) / (turnCount - 1),
-    y: 1 + (top / oldTop - 1) * (1 - progress),
-  });
-  // Scales from the bottom left corner, where the lines start.
-  const scaled = ({ x, y }) => `translateY(100px) scale(${x}, ${y}) translateY(-100px)`;
-  animate(group, { transform: [scaled(scaleAt(0)), scaled(scaleAt(1))] }, options);
-  series.forEach(({ values }, index) => {
-    // Follows the point where the scaled line leaves the graph.
-    const transform = Array.from({ length: GROW_STEPS + 1 }, (_, step) => {
-      const scale = scaleAt(step / GROW_STEPS);
-      const added = Math.max(0, turnCount / scale.x - (turnCount - 1));
-      const score = values.at(-2) + (values.at(-1) - values.at(-2)) * added;
-      return `translateY(${((values.at(-1) - score * scale.y) / top) * 100}px)`;
-    });
-    animate(dots[index], { transform }, options);
-  });
-  const oldEnds = series.map(({ values }) => 100 - (values.at(-2) / oldTop) * 100);
-  const oldCenters = spreadLabels(oldEnds, LABEL_GAP);
-  const height = labels[0].parentElement.clientHeight;
-  labels.forEach((label, index) => {
-    const distance = ((oldCenters[index] - parseFloat(label.style.top)) / 100) * height;
-    animate(label, { transform: [`translateY(calc(-50% + ${distance}px))`, 'translateY(-50%)'] }, options);
-  });
-  // They only fit once the ends and labels have arrived.
-  leaders.forEach((leader) => animate(leader, { opacity: [0, 1] }, { duration: 150, delay: GROW_MS * 0.8 }));
+// The average comes first, so the players' lines are drawn on top of it.
+function graphSeries(game, pastGames) {
+  const average = averagePoints(game, pastGames);
+  const series = average ? [{ player: AVERAGE, points: average }, ...scoreSeries(game)] : scoreSeries(game);
+  return series.map(({ player, points }) => ({ player, curve: smoothCurve(points) }));
 }
 
-// Draws the lines from the first turn to the last, with the dots at their tips.
-// Stops when a redraw replaces the lines.
-function replayGame(series, { lines, dots, leaders, linePath, dotPath }) {
-  const turnCount = series[0].values.length - 1;
-  const start = performance.now() + REPLAY_DELAY_MS;
+function topScore(series) {
+  return Math.max(MIN_TOP_SCORE, ...series.map(({ curve }) => tip(curve).total));
+}
+
+// Turns turns and totals into coordinates, for a graph that ends at turnCount and top.
+function graphScale(turnCount, top) {
+  return {
+    x: (turn) => (turn / turnCount) * 100,
+    y: (total) => 100 - (total / top) * 100,
+  };
+}
+
+function linePath(curve, { x, y }) {
+  const at = ({ turn, total }) => `${x(turn)} ${y(total)}`;
+  return `M${at(curve[0][0])}${curve.map(([, ...points]) => `C${points.map(at).join(' ')}`).join('')}`;
+}
+
+// A line without length, whose round ends make a dot that isn't stretched.
+function dotPath({ turn, total }, { x, y }) {
+  return `M${x(turn)} ${y(total)}h0`;
+}
+
+function leaderPath(end, labelCenter) {
+  return `M0 ${end}L100 ${labelCenter}`;
+}
+
+function labelCentersFor(series, { y }) {
+  return spreadLabels(series.map(({ curve }) => y(tip(curve).total)), LABEL_GAP);
+}
+
+// Calls draw with the progress from 0 to 1, now and on each frame. Stops when a redraw replaces the node.
+function drawFrames(node, draw, duration, delay = 0) {
+  const start = performance.now() + delay;
   function step() {
-    const progress = Math.min(1, Math.max(0, (performance.now() - start) / REPLAY_MS));
-    const turn = progress * turnCount;
-    series.forEach(({ values }, index) => {
-      const until = valuesUntil(values, turn);
-      lines[index].setAttribute('d', linePath(until, turn));
-      dots[index].setAttribute('d', dotPath(until.at(-1), turn));
-    });
-    if (progress < 1 && lines[0].isConnected) {
+    const progress = Math.min(1, Math.max(0, (performance.now() - start) / duration));
+    draw(progress);
+    if (progress < 1 && node.isConnected) {
       requestAnimationFrame(step);
     }
   }
   step();
+}
+
+// Makes room for the latest turn by squeezing the graph from its old scale, while each line changes from its old
+// shape. The dots, leaders and labels follow the ends of the lines.
+function growLatestTurn(before, series, { lines, dots, labels, leaders }) {
+  const turnCount = tip(series[0].curve).turn;
+  const oldTop = topScore(before);
+  const top = topScore(series);
+  const oldCenters = labelCentersFor(before, graphScale(turnCount - 1, oldTop));
+  const centers = labelCentersFor(series, graphScale(turnCount, top));
+  drawFrames(lines[0], (time) => {
+    const progress = 1 - (1 - time) ** 3;
+    const between = (from, to) => from * (1 - progress) + to * progress;
+    // The first turn has no old scale to squeeze, so its lines grow from the left.
+    const scale = graphScale(Math.max(1, between(turnCount - 1, turnCount)), between(oldTop, top));
+    series.forEach(({ curve }, index) => {
+      const shown = curveBetween(before[index].curve, curve, progress);
+      const center = between(oldCenters[index], centers[index]);
+      lines[index].setAttribute('d', linePath(shown, scale));
+      dots[index].setAttribute('d', dotPath(tip(shown), scale));
+      leaders[index].setAttribute('d', leaderPath(scale.y(tip(shown).total), center));
+      placed(labels[index], 'top', center);
+    });
+  }, GROW_MS);
+  if (turnCount === 1) {
+    [...leaders, ...labels].forEach((node) => animate(node, { opacity: [0, 1] }, { duration: GROW_MS }));
+  }
+}
+
+// Draws the lines from the first turn to the last, with the dots at their tips.
+function replayGame(series, scale, { lines, dots, leaders }) {
+  const turnCount = tip(series[0].curve).turn;
+  drawFrames(lines[0], (progress) => {
+    series.forEach(({ curve }, index) => {
+      const until = curveUntil(curve, progress * turnCount);
+      lines[index].setAttribute('d', linePath(until, scale));
+      dots[index].setAttribute('d', dotPath(tip(until), scale));
+    });
+  }, REPLAY_MS, REPLAY_DELAY_MS);
   // They only fit once the dots have arrived.
   leaders.forEach((leader) => animate(leader, { opacity: [0, 1] }, { duration: 150, delay: REPLAY_DELAY_MS + REPLAY_MS }));
 }
@@ -128,36 +143,25 @@ function replayGame(series, { lines, dots, leaders, linePath, dotPath }) {
 // Given the game before the latest turn, the lines grow from there. With replay, the whole game is drawn from the start.
 // Past games add a line for the average player in them.
 export function renderGraph(container, game, pastGames, { previous, replay = false } = {}) {
-  const playerSeries = scoreSeries(game);
-  const average = averageValues(game, pastGames);
-  // The average comes first, so the players' lines are drawn on top of it.
-  const series = average ? [{ player: AVERAGE, values: average }, ...playerSeries] : playerSeries;
+  const series = graphSeries(game, pastGames);
+  const average = series.find(({ player }) => player === AVERAGE);
   const turnCount = game.turns.length;
-  const top = topScore(series, turnCount);
-  const x = (turn) => (turn / turnCount) * 100;
-  const y = (score) => 100 - (score / top) * 100;
+  const top = topScore(series);
+  const scale = graphScale(turnCount, top);
+  const { x, y } = scale;
 
   const scoreTicks = axisTicks(top, 4);
-  // The last value is at lastTurn, which can be partway through a turn.
-  const linePath = (values, lastTurn) => (
-    `M${values.map((score, turn) => `${x(Math.min(turn, lastTurn))} ${y(score)}`).join('L')}`
-  );
-  const lines = series.map(({ player, values }) => path('graph-line', linePath(values, turnCount), player.color));
+  const lines = series.map(({ player, curve }) => path('graph-line', linePath(curve, scale), player.color));
   if (average) {
     lines[0].classList.add('graph-average');
   }
-  // A line without length, whose round ends make a dot that isn't stretched.
-  const dotPath = (score, turn) => `M${x(turn)} ${y(score)}h0`;
-  const dots = series.map(({ player, values }) => path('graph-dot', dotPath(values.at(-1), turnCount), player.color));
-  // The play view and the final result each have a graph in the page, so their ids must differ.
-  const { group, nodes } = lineGroup(lines, `${container.id}-clip`);
+  const dots = series.map(({ player, curve }) => path('graph-dot', dotPath(tip(curve), scale), player.color));
   const grid = scoreTicks.map((score) => path('graph-grid', `M0 ${y(score)}H100`));
 
-  const ends = series.map(({ values }) => y(values.at(-1)));
-  const labelCenters = spreadLabels(ends, LABEL_GAP);
-  const leaders = series.map(({ player }, index) => path(
+  const labelCenters = labelCentersFor(series, scale);
+  const leaders = series.map(({ player, curve }, index) => path(
     'graph-leader',
-    `M0 ${ends[index]}L100 ${labelCenters[index]}`,
+    leaderPath(y(tip(curve).total), labelCenters[index]),
     player.color,
   ));
 
@@ -180,20 +184,23 @@ export function renderGraph(container, game, pastGames, { previous, replay = fal
   const turnAxis = element('div', 'graph-turn-axis');
   turnAxis.append(...axisTicks(turnCount, 5).map((turn) => placed(element('span', 'graph-turn', turn), 'left', x(turn))));
 
-  const totals = playerSeries.map(({ player, values }) => `${player.name} ${values.at(-1)}`).join(', ');
-  container.setAttribute('aria-label', `${game.finishedAt ? 'Final' : 'Total'} scores after ${turnCount} ${turnCount === 1 ? 'turn' : 'turns'}: ${totals}${average ? `. Average from earlier games: ${Math.round(average.at(-1))}` : ''}`);
+  const totals = series
+    .filter((line) => line !== average)
+    .map(({ player, curve }) => `${player.name} ${tip(curve).total}`)
+    .join(', ');
+  container.setAttribute('aria-label', `${game.finishedAt ? 'Final' : 'Total'} scores after ${turnCount} ${turnCount === 1 ? 'turn' : 'turns'}: ${totals}${average ? `. Average from earlier games: ${Math.round(tip(average.curve).total)}` : ''}`);
   container.replaceChildren(
     scoreAxis,
-    drawing('graph-plot', [...grid, ...nodes, ...dots]),
+    drawing('graph-plot', [...grid, ...lines, ...dots]),
     drawing('graph-leaders', leaders),
     labels,
     turnAxis,
     element('div', 'graph-turn-title', 'Turns played'),
   );
   if (previous && turnCount === previous.turns.length + 1) {
-    growLatestTurn(series, { group, dots, labels: [...labels.children], leaders });
+    growLatestTurn(graphSeries(previous, pastGames), series, { lines, dots, labels: [...labels.children], leaders });
   }
   if (replay) {
-    replayGame(series, { lines, dots, leaders, linePath, dotPath });
+    replayGame(series, scale, { lines, dots, leaders });
   }
 }
