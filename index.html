@@ -9,9 +9,12 @@
   <link rel="stylesheet" href="css/styles.css">
   <script>
     // After an update the browser may mix new files with old ones from its cache, which can stop the page from
-    // starting. Then fetch every file again and reload, once. Inline, so it always matches this page.
+    // starting. Then fetch every file again and reload. The server can also send old files for a moment after an
+    // update, so try a few times. Inline, so it always matches this page.
     (() => {
-      const KEY = 'qwirkle-score-keeper:refreshed';
+      const KEY = 'qwirkle-score-keeper:refreshes';
+      // How long to wait before each try.
+      const DELAYS_MS = [0, 2000, 5000];
       const started = () => 'started' in document.documentElement.dataset;
       let failed = false;
 
@@ -21,8 +24,10 @@
         }
         failed = true;
         try {
-          if (!sessionStorage.getItem(KEY)) {
-            sessionStorage.setItem(KEY, 'true');
+          const tries = Number(sessionStorage.getItem(KEY));
+          if (tries < DELAYS_MS.length) {
+            sessionStorage.setItem(KEY, tries + 1);
+            await new Promise((resolve) => setTimeout(resolve, DELAYS_MS[tries]));
             const files = performance.getEntriesByType('resource').map(({ name }) => name);
             const urls = new Set([location.href.split('#')[0], ...files]);
             await Promise.all([...urls].map((url) => fetch(url, { cache: 'reload' })));
@@ -32,18 +37,24 @@
         } catch {
           // Offline or site data is blocked, so tell the user instead.
         }
+        // Otherwise reloading the page would only open the same files from the cache again.
+        forgetTries();
         document.getElementById('start-error').hidden = false;
+      }
+
+      function forgetTries() {
+        try {
+          sessionStorage.removeItem(KEY);
+        } catch {
+          // Nothing was saved either.
+        }
       }
 
       // Capturing, because files that fail to load don't bubble their error.
       window.addEventListener('error', recover, true);
       window.addEventListener('load', () => {
         if (started()) {
-          try {
-            sessionStorage.removeItem(KEY);
-          } catch {
-            // Nothing was saved either.
-          }
+          forgetTries();
         }
       });
     })();
@@ -59,7 +70,7 @@
   </header>
 
   <main>
-    <p id="start-error" class="error" role="alert" hidden>The page couldn’t start, so your players and games aren’t shown. They have not been deleted. Check the connection and reload the page.</p>
+    <p id="start-error" class="error" role="alert" hidden>The page couldn’t start, so your players and games aren’t shown. They have not been deleted. This can happen just after an update. Check the connection, wait a minute and reload the page.</p>
     <section data-view="players" aria-labelledby="players-heading">
       <h1 id="players-heading" tabindex="-1">Players</h1>
       <p id="players-empty" class="placeholder" hidden>No saved players yet. Add the first one below.</p>
