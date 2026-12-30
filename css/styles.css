@@ -110,6 +110,11 @@ main {
   padding: 1.5rem var(--space);
 }
 
+/* Without the header, the page itself has to stay clear of the phone's status bar. */
+.app-header[hidden] + main {
+  padding-top: calc(var(--space) + env(safe-area-inset-top));
+}
+
 .placeholder {
   margin: 0;
   padding: 1.5rem var(--space);

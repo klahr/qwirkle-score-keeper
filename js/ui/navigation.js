@@ -15,6 +15,8 @@ function showView(name, animated) {
   for (const section of document.querySelectorAll('[data-view]')) {
     section.hidden = section.dataset.view !== name;
   }
+  // The play view needs the height for the scores.
+  document.querySelector('.app-header').hidden = name === 'play';
   for (const link of document.querySelectorAll('.app-nav a')) {
     if (link.hash === `#${name}`) {
       link.setAttribute('aria-current', 'page');
