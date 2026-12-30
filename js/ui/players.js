@@ -7,6 +7,7 @@ import {
   removePlayer,
   savePlayers,
 } from '../logic/players.js';
+import { redrawItems, shake } from './animate.js';
 import { SAVE_ERROR, element, playerBadge } from './elements.js';
 
 const heading = document.getElementById('players-heading');
@@ -34,6 +35,7 @@ function paletteOption(group, { name, value }) {
 
 function playerItem(player, onRemove) {
   const item = element('li', 'player');
+  item.dataset.itemId = player.id;
   const button = element('button', 'button-secondary', 'Remove');
   button.type = 'button';
   button.setAttribute('aria-label', `Remove ${player.name}`);
@@ -46,6 +48,9 @@ function showNameError(message) {
   nameError.textContent = message;
   nameError.hidden = !message;
   nameInput.setAttribute('aria-invalid', String(Boolean(message)));
+  if (message) {
+    shake(nameInput);
+  }
 }
 
 export function startPlayers(storage) {
@@ -69,7 +74,7 @@ export function startPlayers(storage) {
     }
     const saved = savePlayers(storage, removePlayer(loadPlayers(storage), player.id));
     status.textContent = saved ? `${player.name} was removed.` : SAVE_ERROR;
-    renderList();
+    redrawItems(list.parentElement, list, renderList);
     // The tapped button is gone, so give keyboard and screen reader users a place to continue.
     heading.focus({ preventScroll: true });
   }
@@ -92,7 +97,7 @@ export function startPlayers(storage) {
       return;
     }
     status.textContent = `${players.at(-1).name} was added.`;
-    renderList();
+    redrawItems(list.parentElement, list, renderList);
     resetForm();
   }
 

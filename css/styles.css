@@ -451,6 +451,11 @@ a.button-secondary {
   font-weight: 700;
 }
 
+.burst {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
 .confetti {
   top: -2rem;
   min-width: 0.75rem;
@@ -1033,4 +1038,48 @@ a.result-link {
 .app-nav a[aria-current="page"] .nav-icon {
   background: var(--color-accent);
   color: var(--color-surface);
+}
+
+/* Effects in the scripts check the same setting in js/ui/animate.js. */
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  a {
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+  }
+
+  button:not(:disabled):active,
+  a:is(.button-primary, .button-secondary):active {
+    transform: scale(0.95);
+  }
+
+  .palette-swatch,
+  .player-choice .player-badge {
+    transition: transform 0.2s cubic-bezier(0.3, 1.8, 0.5, 1), box-shadow 0.2s;
+  }
+
+  .palette-option input:checked + .palette-swatch,
+  .player-choice:has(input:checked) .player-badge {
+    transform: scale(1.08);
+  }
+
+  .turn-dialog[open] {
+    animation: dialog-in 0.25s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  .turn-dialog[open]::backdrop {
+    animation: fade-in 0.25s;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(2rem) scale(0.95);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }

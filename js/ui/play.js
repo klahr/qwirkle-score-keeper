@@ -12,12 +12,27 @@ import {
   setCurrentPlayer,
 } from '../logic/game.js';
 import { loadPastGames } from '../logic/past-games.js';
-import { animateItems, appear, countTo, enter, flyScore, itemPositions, motionAllowed, pop } from './animate.js';
+import {
+  animateItems,
+  appear,
+  burst,
+  countTo,
+  enter,
+  flip,
+  flyScore,
+  itemPositions,
+  motionAllowed,
+  pop,
+  ring,
+  shake,
+} from './animate.js';
 import { SAVE_ERROR, element, playerBadge } from './elements.js';
 import { closeEndDialog, showResult, startEndGame } from './end-game.js';
 import { renderGraph } from './graph.js';
 
 const GRID_SCORES = Array.from({ length: 15 }, (_, index) => index + 1);
+// Completing a line of six, a Qwirkle, gives at least this many points.
+const BIG_SCORE = 12;
 
 const FORMS = {
   high: 'doing great lately',
@@ -127,6 +142,9 @@ function showInputError(input, text, message) {
   text.textContent = message;
   text.hidden = !message;
   input.setAttribute('aria-invalid', String(Boolean(message)));
+  if (message) {
+    shake(input);
+  }
 }
 
 function showScoreError(message) {
@@ -146,9 +164,20 @@ export function startPlay(storage) {
       const from = playerTotal(previous, player.id);
       const to = playerTotal(game, player.id);
       if (from !== to) {
-        const total = scoreboard.children[index].querySelector('.scoreboard-total');
+        const card = scoreboard.children[index].firstElementChild;
+        const total = card.querySelector('.scoreboard-total');
         const delay = source ? flyScore(gameSection, to - from, source, total) : 0;
         countTo(total, from, to, delay);
+        if (source) {
+          pop(total, 1.3, delay);
+          ring(card, player.color, delay);
+          if (to - from >= BIG_SCORE) {
+            burst(gameSection, card, delay);
+          }
+        }
+      } else if (source && player.id === previous.currentPlayerId) {
+        // A swap or pass changes no total.
+        flip(scoreboard.children[index].querySelector('.player-badge'));
       }
       const form = playerForm(game, player.id);
       if (form && form !== playerForm(previous, player.id)) {

@@ -1,6 +1,6 @@
 import { WENT_OUT_BONUS, finishGame, lastScorerId, loadGame } from '../logic/game.js';
 import { rankPlayers, winnerMessage } from '../logic/past-games.js';
-import { confetti, enter, motionAllowed, pop } from './animate.js';
+import { confetti, countTo, enter, motionAllowed, pop } from './animate.js';
 import { SAVE_ERROR, element, playerBadge } from './elements.js';
 import { renderGraph } from './graph.js';
 
@@ -16,6 +16,7 @@ const graph = document.getElementById('result-graph');
 
 // How long the second tap of a double tap can come after the first.
 const DOUBLE_TAP_MS = 500;
+const COUNT_UP_MS = 800;
 
 function showError(message) {
   errorText.textContent = message;
@@ -51,7 +52,11 @@ function rankingItem(player, wentOutId) {
 
 function celebrateWinners({ players, winnerIds }) {
   pop(winnerText, 1.05);
-  [...ranking.children].forEach((item, index) => enter(item, 'translateY(1rem)', index * 60));
+  [...ranking.children].forEach((item, index) => {
+    const score = item.querySelector('.result-score');
+    enter(item, 'translateY(1rem)', index * 60);
+    countTo(score, 0, Number(score.textContent), index * 60, COUNT_UP_MS);
+  });
   confetti(resultSection, players.filter(({ id }) => winnerIds.includes(id)));
 }
 

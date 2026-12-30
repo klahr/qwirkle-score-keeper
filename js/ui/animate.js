@@ -1,10 +1,14 @@
 // Animations only decorate what is already drawn and saved, so nothing waits for them.
 
+import { COLORS } from '../logic/players.js';
+
 const EASE_OUT = 'cubic-bezier(0.2, 0.8, 0.3, 1)';
 const FLY_MS = 350;
 const COUNT_MS = 300;
 const MOVE_MS = 220;
 const CONFETTI_PIECES = 36;
+const BURST_PIECES = 18;
+const TILE_SHAPES = ['●', '■', '◆', '★', '✚'];
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -16,8 +20,26 @@ export function animate(node, keyframes, options) {
   return node.animate(keyframes, { easing: EASE_OUT, fill: 'backwards', ...options });
 }
 
-export function pop(node, scale = 1.08) {
-  animate(node, { transform: ['none', `scale(${scale})`, 'none'] }, { duration: 250 });
+export function pop(node, scale = 1.08, delay = 0) {
+  animate(node, { transform: ['none', `scale(${scale})`, 'none'] }, { duration: 250, delay });
+}
+
+// Turns the node around once, like a tile that is swapped.
+export function flip(node) {
+  animate(node, { transform: ['perspective(20rem) rotateY(0)', 'perspective(20rem) rotateY(360deg)'] }, { duration: 500 });
+}
+
+// Sends a ring of the color out from the node's edge.
+export function ring(node, color, delay = 0) {
+  animate(node, { boxShadow: [`0 0 0 0 ${color}`, '0 0 0 0.75rem transparent'] }, { duration: 500, delay });
+}
+
+// Shakes an input that has an error.
+export function shake(node) {
+  if (motionAllowed()) {
+    const transform = ['none', 'translateX(-6px)', 'translateX(6px)', 'translateX(-4px)', 'translateX(4px)', 'none'];
+    animate(node, { transform }, { duration: 300, easing: 'linear' });
+  }
 }
 
 // Grows the node from nothing to a little too large and back.
@@ -30,7 +52,7 @@ export function enter(node, from, delay = 0) {
 }
 
 // Counts the number in the node from one value to another. Stops when a redraw replaces the node.
-export function countTo(node, from, to, delay = 0) {
+export function countTo(node, from, to, delay = 0, duration = COUNT_MS) {
   const start = performance.now() + delay;
   node.textContent = from;
   // Reads the clock itself: a frame's own timestamp can lag behind it.
@@ -38,7 +60,7 @@ export function countTo(node, from, to, delay = 0) {
     if (!node.isConnected) {
       return;
     }
-    const progress = Math.min(1, Math.max(0, (performance.now() - start) / COUNT_MS));
+    const progress = Math.min(1, Math.max(0, (performance.now() - start) / duration));
     node.textContent = progress === 1 ? to : Math.round(from + (to - from) * progress);
     if (progress < 1) {
       requestAnimationFrame(step);
@@ -110,6 +132,41 @@ export function animateItems(container, list, before) {
     // An emptied list is hidden and has no place of its own.
     item.style.top = `${list.hidden ? top : listTop + offset}px`;
     showWhile(container, item, { opacity: [1, 0], transform: ['none', 'translateX(-25%)'] }, { duration: MOVE_MS });
+  }
+}
+
+// Redraws the list and animates what that changed.
+export function redrawItems(container, list, redraw) {
+  if (!motionAllowed()) {
+    redraw();
+    return;
+  }
+  const before = itemPositions(list);
+  redraw();
+  animateItems(container, list, before);
+}
+
+// Throws colored tile shapes out from the middle of the target.
+export function burst(container, target, delay = 0) {
+  const { left, top, width, height } = target.getBoundingClientRect();
+  for (let index = 0; index < BURST_PIECES; index += 1) {
+    const piece = document.createElement('span');
+    piece.className = 'burst';
+    piece.textContent = TILE_SHAPES[index % TILE_SHAPES.length];
+    piece.style.color = COLORS[index % COLORS.length].value;
+    piece.style.left = `${left + width / 2}px`;
+    piece.style.top = `${top + height / 2}px`;
+    const angle = ((index + Math.random()) / BURST_PIECES) * 2 * Math.PI;
+    const distance = 4 + Math.random() * 4;
+    const x = Math.cos(angle) * distance;
+    const y = Math.sin(angle) * distance;
+    const turn = Math.random() * 360 - 180;
+    showWhile(container, piece, [
+      { opacity: 0, transform: 'translate(-50%, -50%) scale(0.3)' },
+      { opacity: 1, offset: 0.1 },
+      { opacity: 1, offset: 0.6 },
+      { opacity: 0, transform: `translate(calc(-50% + ${x}rem), calc(-50% + ${y}rem)) rotate(${turn}deg)` },
+    ], { duration: 800, delay });
   }
 }
 

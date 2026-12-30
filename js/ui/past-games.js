@@ -1,4 +1,5 @@
 import { loadPastGames, newestFirst, playerStats, rankPlayers, winnerMessage } from '../logic/past-games.js';
+import { enter, motionAllowed } from './animate.js';
 import { element, playerBadge } from './elements.js';
 
 const empty = document.getElementById('past-games-empty');
@@ -57,6 +58,13 @@ function statsTableRows(stats) {
   return stats.map((player) => statsRow(player, highest));
 }
 
+// Lets the rows and games come in one after another; those far down the page don't wait longer.
+function animateLists() {
+  for (const items of [statsRows.children, list.children]) {
+    [...items].forEach((item, index) => enter(item, 'translateY(1rem)', Math.min(index, 6) * 60));
+  }
+}
+
 export function startPastGames(storage) {
   function render() {
     const games = newestFirst(loadPastGames(storage));
@@ -68,7 +76,12 @@ export function startPastGames(storage) {
   }
 
   // Games finish in the play view or another tab, so redraw when this view opens or the data changes.
-  window.addEventListener('hashchange', render);
+  window.addEventListener('hashchange', () => {
+    render();
+    if (location.hash === '#past-games' && motionAllowed()) {
+      animateLists();
+    }
+  });
   window.addEventListener('storage', render);
   render();
 }

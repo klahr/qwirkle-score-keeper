@@ -1,5 +1,6 @@
 import { MIN_PLAYERS, createGame, loadGame, moveItem, playerCountProblem, saveGame } from '../logic/game.js';
 import { loadPlayers } from '../logic/players.js';
+import { redrawItems } from './animate.js';
 import { SAVE_ERROR, element, playerBadge } from './elements.js';
 
 const unfinished = document.getElementById('setup-unfinished');
@@ -28,7 +29,7 @@ export function startSetup(storage) {
       if (input.checked) {
         chosen.push(player);
       }
-      renderOrder();
+      redrawItems(form, orderList, renderOrder);
     });
     label.append(input, playerBadge(player), element('span', 'player-name', player.name));
     item.append(label);
@@ -42,7 +43,7 @@ export function startSetup(storage) {
     button.setAttribute('aria-label', `Move ${player.name} ${offset < 0 ? 'up' : 'down'}`);
     button.addEventListener('click', () => {
       chosen = moveItem(chosen, index, offset);
-      renderOrder();
+      redrawItems(form, orderList, renderOrder);
       // The list was redrawn, so keep focus on the moved player.
       const buttons = [...orderList.children[index + offset].querySelectorAll('button')];
       const same = buttons[offset < 0 ? 0 : 1];
@@ -53,6 +54,7 @@ export function startSetup(storage) {
 
   function orderItem(player, index) {
     const item = element('li', 'player');
+    item.dataset.itemId = player.id;
     const buttons = element('span', 'move-buttons');
     buttons.append(moveButton(player, index, -1), moveButton(player, index, 1));
     item.append(
