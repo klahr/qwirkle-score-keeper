@@ -15,8 +15,26 @@
 
   <main>
     <section data-view="players" aria-labelledby="players-heading">
-      <h1 id="players-heading">Players</h1>
-      <p class="placeholder">Saved players will appear here.</p>
+      <h1 id="players-heading" tabindex="-1">Players</h1>
+      <p id="players-empty" class="placeholder">No saved players yet. Add the first one below.</p>
+      <ul id="player-list" class="player-list" hidden></ul>
+
+      <form id="player-form" class="player-form" autocomplete="off" novalidate>
+        <h2>Add a player</h2>
+        <label for="player-name">Name</label>
+        <input id="player-name" name="name" type="text" maxlength="30" autocapitalize="words" enterkeyhint="done" aria-describedby="player-name-error">
+        <p id="player-name-error" class="error" role="alert" hidden></p>
+        <fieldset>
+          <legend>Color</legend>
+          <div id="color-palette" class="palette"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Emoji</legend>
+          <div id="emoji-palette" class="palette"></div>
+        </fieldset>
+        <button type="submit" class="button-primary">Add player</button>
+        <p id="player-status" class="status" role="status"></p>
+      </form>
     </section>
     <section data-view="setup" aria-labelledby="setup-heading" hidden>
       <h1 id="setup-heading">Game setup</h1>

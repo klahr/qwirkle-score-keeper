@@ -5,6 +5,7 @@
   --color-muted: #5b6172;
   --color-border: #d9d5ca;
   --color-accent: #1d5fa8;
+  --color-error: #b3261e;
   --touch-size: 3rem;
   --nav-height: 3.75rem;
   --page-width: 40rem;
@@ -39,6 +40,12 @@ body {
 h1 {
   margin: 0 0 var(--space);
   font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
   line-height: 1.2;
 }
 
@@ -86,6 +93,148 @@ main {
   border-radius: 0.75rem;
   color: var(--color-muted);
   text-align: center;
+}
+
+.button-primary,
+.button-secondary {
+  padding: 0 var(--space);
+  border: 1px solid var(--color-accent);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+
+.button-primary {
+  background: var(--color-accent);
+  color: var(--color-surface);
+  font-weight: 700;
+}
+
+.button-primary:focus-visible {
+  outline-offset: 2px;
+}
+
+#players-heading:focus {
+  outline: none;
+}
+
+.player-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+}
+
+.player-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.player-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.player-form {
+  display: grid;
+  margin-top: 2rem;
+}
+
+.player-form input[type="text"] {
+  width: 100%;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-muted);
+  border-radius: 0.5rem;
+  background: var(--color-surface);
+  color: inherit;
+}
+
+.player-form input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.player-form fieldset {
+  min-width: 0;
+  margin: var(--space) 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.player-form legend {
+  padding: 0;
+}
+
+.player-form .button-primary {
+  margin-top: 1.5rem;
+}
+
+.error {
+  margin: 0.25rem 0 0;
+  color: var(--color-error);
+}
+
+.status {
+  min-height: 1.5em;
+  margin: 0.5rem 0 0;
+}
+
+.palette {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--touch-size), 1fr));
+}
+
+.palette-option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--touch-size);
+}
+
+/* Covers the whole option, so the radio button itself takes the tap. */
+.palette-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+.palette-swatch {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.palette-option input:checked + .palette-swatch {
+  box-shadow: 0 0 0 2px var(--color-bg), 0 0 0 5px var(--color-text);
+}
+
+.palette-option input:focus-visible + .palette-swatch {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 5px;
 }
 
 .app-nav {

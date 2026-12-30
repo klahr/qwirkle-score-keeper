@@ -2,7 +2,7 @@
 
 A web page for keeping score in the board game Qwirkle, made for one phone passed around the table. It is plain HTML, CSS and JavaScript with no build step, server or accounts; data stays in the browser's local storage.
 
-The project is at the skeleton stage: you can switch between the views, but their contents are placeholders. [BRIEF.md](BRIEF.md) describes the planned features.
+So far you can add and remove saved players; the other views are placeholders. [BRIEF.md](BRIEF.md) describes the planned features.
 
 ## Run
 
