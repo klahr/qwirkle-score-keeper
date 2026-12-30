@@ -1,5 +1,6 @@
 import { WENT_OUT_BONUS, finishGame, lastScorerId, loadGame } from '../logic/game.js';
 import { rankPlayers, winnerMessage } from '../logic/past-games.js';
+import { confetti, enter, motionAllowed, pop } from './animate.js';
 import { SAVE_ERROR, element, playerBadge } from './elements.js';
 
 const dialog = document.getElementById('end-dialog');
@@ -45,8 +46,14 @@ function rankingItem(player, wentOutId) {
   return item;
 }
 
-// Shows a finished game, or hides the result when there is none.
-export function showResult(finished) {
+function celebrateWinners({ players, winnerIds }) {
+  pop(winnerText, 1.05);
+  [...ranking.children].forEach((item, index) => enter(item, 'translateY(1rem)', index * 60));
+  confetti(resultSection, players.filter(({ id }) => winnerIds.includes(id)));
+}
+
+// Shows a finished game, or hides the result when there is none. Celebrates only a game that just ended.
+export function showResult(finished, celebrate) {
   resultSection.hidden = !finished;
   if (!finished) {
     return;
@@ -54,20 +61,23 @@ export function showResult(finished) {
   const { players, wentOutId } = finished;
   winnerText.textContent = winnerMessage(finished);
   ranking.replaceChildren(...rankPlayers(players).map((player) => rankingItem(player, wentOutId)));
+  if (celebrate && motionAllowed()) {
+    celebrateWinners(finished);
+  }
 }
 
 export function closeEndDialog() {
   dialog.close();
 }
 
-// Calls onEnd after the game was finished, or when it turns out to be gone already.
+// Calls onEnd(true) after the game was finished, or onEnd(false) when it turns out to be gone already.
 export function startEndGame(storage, onEnd) {
   let endedAt = -Infinity;
 
   function open() {
     const game = loadGame(storage);
     if (!game) {
-      onEnd();
+      onEnd(false);
       return;
     }
     const lastScorer = lastScorerId(game);
@@ -89,7 +99,7 @@ export function startEndGame(storage, onEnd) {
     }
     dialog.close();
     endedAt = performance.now();
-    onEnd();
+    onEnd(true);
   }
 
   document.getElementById('play-end').addEventListener('click', open);

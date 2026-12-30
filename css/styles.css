@@ -289,8 +289,34 @@ a.button-secondary {
   max-width: 100%;
   font-size: 1.5rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+/* Decorations that exist only while they animate; they never take a tap. */
+.animation-extra {
+  position: fixed;
+  margin: 0;
+  pointer-events: none;
+}
+
+.flying-score {
+  padding: 0 0.75rem;
+  border-radius: 1.5rem;
+  background: var(--color-text);
+  color: var(--color-surface);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.confetti {
+  top: -2rem;
+  min-width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 0.125rem;
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 .score-grid {
@@ -544,6 +570,7 @@ a.result-link {
 }
 
 .turn-score {
+  transform-origin: left;
   overflow-wrap: anywhere;
 }
 

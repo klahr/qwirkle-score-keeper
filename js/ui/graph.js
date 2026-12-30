@@ -1,4 +1,5 @@
 import { axisTicks, scoreSeries, spreadLabels } from '../logic/graph.js';
+import { animate } from './animate.js';
 import { element, playerBadge } from './elements.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -6,6 +7,9 @@ const SVG = 'http://www.w3.org/2000/svg';
 const LABEL_GAP = 13;
 // Keeps the axis useful while the scores are still low.
 const MIN_TOP_SCORE = 10;
+
+const GROW_MS = 400;
+const GROW_STEPS = 10;
 
 const compactNumber = new Intl.NumberFormat('en', { notation: 'compact' });
 
@@ -17,6 +21,21 @@ function drawing(className, paths) {
   svg.setAttribute('preserveAspectRatio', 'none');
   svg.append(...paths);
   return svg;
+}
+
+// The lines in a group that can be scaled, cut off where the graph ends on the right.
+function lineGroup(lines) {
+  const clip = document.createElementNS(SVG, 'clipPath');
+  clip.id = 'graph-clip';
+  const area = document.createElementNS(SVG, 'rect');
+  Object.entries({ x: -5, y: -5, width: 105, height: 110 }).forEach(([name, value]) => area.setAttribute(name, value));
+  clip.append(area);
+  const clipped = document.createElementNS(SVG, 'g');
+  clipped.setAttribute('clip-path', 'url(#graph-clip)');
+  const group = document.createElementNS(SVG, 'g');
+  group.append(...lines);
+  clipped.append(group);
+  return { group, nodes: [clip, clipped] };
 }
 
 function path(className, d, color) {
@@ -34,11 +53,55 @@ function placed(node, side, percent) {
   return node;
 }
 
+function topScore(series, turn) {
+  return Math.max(MIN_TOP_SCORE, ...series.map(({ values }) => values[turn]));
+}
+
+// Makes room for the latest turn by squeezing the lines from their old scale, while the ends follow.
+function growLatestTurn(series, { group, dots, labels, leaders }) {
+  const turnCount = series[0].values.length - 1;
+  const options = { duration: GROW_MS };
+  if (turnCount === 1) {
+    animate(group, { transform: ['scaleX(0)', 'scaleX(1)'] }, options);
+    [...dots, ...leaders, ...labels].forEach((node) => animate(node, { opacity: [0, 1] }, options));
+    return;
+  }
+  const top = topScore(series, turnCount);
+  const oldTop = topScore(series, turnCount - 1);
+  const scaleAt = (progress) => ({
+    x: 1 + (1 - progress) / (turnCount - 1),
+    y: 1 + (top / oldTop - 1) * (1 - progress),
+  });
+  // Scales from the bottom left corner, where the lines start.
+  const scaled = ({ x, y }) => `translateY(100px) scale(${x}, ${y}) translateY(-100px)`;
+  animate(group, { transform: [scaled(scaleAt(0)), scaled(scaleAt(1))] }, options);
+  series.forEach(({ values }, index) => {
+    // Follows the point where the scaled line leaves the graph.
+    const transform = Array.from({ length: GROW_STEPS + 1 }, (_, step) => {
+      const scale = scaleAt(step / GROW_STEPS);
+      const added = Math.max(0, turnCount / scale.x - (turnCount - 1));
+      const score = values.at(-2) + (values.at(-1) - values.at(-2)) * added;
+      return `translateY(${((values.at(-1) - score * scale.y) / top) * 100}px)`;
+    });
+    animate(dots[index], { transform }, options);
+  });
+  const oldEnds = series.map(({ values }) => 100 - (values.at(-2) / oldTop) * 100);
+  const oldCenters = spreadLabels(oldEnds, LABEL_GAP);
+  const height = labels[0].parentElement.clientHeight;
+  labels.forEach((label, index) => {
+    const distance = ((oldCenters[index] - parseFloat(label.style.top)) / 100) * height;
+    animate(label, { transform: [`translateY(calc(-50% + ${distance}px))`, 'translateY(-50%)'] }, options);
+  });
+  // They only fit once the ends and labels have arrived.
+  leaders.forEach((leader) => animate(leader, { opacity: [0, 1] }, { duration: 150, delay: GROW_MS * 0.8 }));
+}
+
 // Draws the game's scores turn by turn in the container. Needs at least one turn.
-export function renderGraph(container, game) {
+// Given the game before the latest turn, the lines grow from there.
+export function renderGraph(container, game, previous) {
   const series = scoreSeries(game);
   const turnCount = game.turns.length;
-  const top = Math.max(MIN_TOP_SCORE, ...series.map(({ values }) => values.at(-1)));
+  const top = topScore(series, turnCount);
   const x = (turn) => (turn / turnCount) * 100;
   const y = (score) => 100 - (score / top) * 100;
 
@@ -50,6 +113,7 @@ export function renderGraph(container, game) {
   ));
   // A line without length, whose round ends make a dot that isn't stretched.
   const dots = series.map(({ player, values }) => path('graph-dot', `M100 ${y(values.at(-1))}h0`, player.color));
+  const { group, nodes } = lineGroup(lines);
   const grid = scoreTicks.map((score) => path('graph-grid', `M0 ${y(score)}H100`));
 
   const ends = series.map(({ values }) => y(values.at(-1)));
@@ -83,10 +147,13 @@ export function renderGraph(container, game) {
   container.setAttribute('aria-label', `Total scores after ${turnCount} ${turnCount === 1 ? 'turn' : 'turns'}: ${totals}`);
   container.replaceChildren(
     scoreAxis,
-    drawing('graph-plot', [...grid, ...lines, ...dots]),
+    drawing('graph-plot', [...grid, ...nodes, ...dots]),
     drawing('graph-leaders', leaders),
     labels,
     turnAxis,
     element('div', 'graph-turn-title', 'Turns played'),
   );
+  if (previous && turnCount === previous.turns.length + 1) {
+    growLatestTurn(series, { group, dots, labels: [...labels.children], leaders });
+  }
 }

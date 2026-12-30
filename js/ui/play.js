@@ -10,6 +10,7 @@ import {
   setCurrentPlayer,
 } from '../logic/game.js';
 import { loadPastGames } from '../logic/past-games.js';
+import { animateItems, countTo, enter, flyScore, itemPositions, motionAllowed, pop } from './animate.js';
 import { SAVE_ERROR, element, playerBadge } from './elements.js';
 import { closeEndDialog, showResult, startEndGame } from './end-game.js';
 import { renderGraph } from './graph.js';
@@ -108,11 +109,39 @@ function showTurnError(message) {
 export function startPlay(storage) {
   let editedTurnId = null;
 
-  function render() {
+  // Shows what a change did to the drawn game. source is the control that scored a turn, if any.
+  function animateChange(previous, game, source) {
+    game.players.forEach((player, index) => {
+      const from = playerTotal(previous, player.id);
+      const to = playerTotal(game, player.id);
+      if (from !== to) {
+        const total = scoreboard.children[index].querySelector('.scoreboard-total');
+        const delay = source ? flyScore(gameSection, to - from, source, total) : 0;
+        countTo(total, from, to, delay);
+      }
+    });
+    if (game.currentPlayerId !== previous.currentPlayerId) {
+      pop(scoreboard.querySelector('[aria-current="true"]'));
+      for (const part of heading.children) {
+        enter(part, 'translateX(-1rem)');
+      }
+    }
+    for (const turn of game.turns) {
+      const old = previous.turns.find(({ id }) => id === turn.id);
+      if (old && old.score !== turn.score) {
+        pop(historyList.querySelector(`[data-turn-id="${turn.id}"] .turn-score`), 1.3);
+      }
+    }
+  }
+
+  // Animates only when given the game as it was before a change made here, so a reload shows it at rest.
+  function render({ previous, source, celebrate = false } = {}) {
     const game = loadGame(storage);
+    const animated = Boolean(previous && game) && motionAllowed();
+    const oldItems = animated ? itemPositions(historyList) : null;
     // The latest result stays here until a new game starts, also after a reload.
     const finished = game ? undefined : loadPastGames(storage).at(-1);
-    showResult(finished);
+    showResult(finished, celebrate);
     empty.hidden = Boolean(game || finished);
     gameSection.hidden = !game;
     heading.replaceChildren(...(game ? turnHeading(currentPlayer(game)) : [finished ? 'Final result' : 'Play']));
@@ -124,20 +153,24 @@ export function startPlay(storage) {
     graphEmpty.hidden = turns.length > 0;
     graph.hidden = turns.length === 0;
     if (turns.length > 0) {
-      renderGraph(graph, game);
+      renderGraph(graph, game, animated ? previous : null);
     }
     historyEmpty.hidden = turns.length > 0;
     historyList.hidden = turns.length === 0;
     historyList.replaceChildren(...turns.map((turn) => turnItem(game, turn, openTurn, removeTurn)).reverse());
+    if (animated) {
+      animateItems(gameSection, historyList, oldItems);
+      animateChange(previous, game, source);
+    }
   }
 
-  function open() {
+  function open(celebrate = false) {
     turnDialog.close();
     closeEndDialog();
     scoreInput.value = '';
     showScoreError('');
     status.textContent = '';
-    render();
+    render({ celebrate });
   }
 
   // Leaves a typed score in place, so the player can be corrected before adding it.
@@ -154,10 +187,10 @@ export function startPlay(storage) {
       return;
     }
     status.textContent = `It’s now ${currentPlayer(next).name}’s turn.`;
-    render();
+    render({ previous: game });
   }
 
-  function score(points) {
+  function score(points, source) {
     showScoreError('');
     status.textContent = '';
     const game = loadGame(storage);
@@ -173,7 +206,7 @@ export function startPlay(storage) {
     scoreInput.value = '';
     const result = points === 0 ? 'swapped or passed' : `scored ${points}`;
     status.textContent = `${currentPlayer(game).name} ${result}. Next: ${currentPlayer(next).name}.`;
-    render();
+    render({ previous: game, source });
   }
 
   function scoreCustom(event) {
@@ -187,7 +220,7 @@ export function startPlay(storage) {
     }
     // Closes the phone's keyboard, so the next player sees the grid.
     scoreInput.blur();
-    score(points);
+    score(points, scoreInput);
   }
 
   function openTurn(turnId) {
@@ -224,7 +257,7 @@ export function startPlay(storage) {
       status.textContent = `${turnPlayer(game, turn).name}’s turn was changed to ${scoreText(points)}.`;
     }
     turnDialog.close();
-    render();
+    render({ previous: game });
     // The list was replaced, so put the keyboard focus back on the edited turn.
     historyList.querySelector(`[data-turn-id="${editedTurnId}"] button`)?.focus({ preventScroll: true });
   }
@@ -249,7 +282,7 @@ export function startPlay(storage) {
       return;
     }
     status.textContent = `${name}’s turn was deleted. It’s ${currentPlayer(next).name}’s turn.`;
-    render();
+    render({ previous: shown });
     // The tapped button is gone, so give keyboard and screen reader users a place to continue.
     historyHeading.focus({ preventScroll: true });
   }
@@ -257,22 +290,22 @@ export function startPlay(storage) {
   grid.append(...GRID_SCORES.map((points) => {
     const button = element('button', 'button-secondary score-button', points);
     button.type = 'button';
-    button.addEventListener('click', () => score(points));
+    button.addEventListener('click', () => score(points, button));
     return button;
   }));
   form.addEventListener('submit', scoreCustom);
-  swapButton.addEventListener('click', () => score(0));
+  swapButton.addEventListener('click', () => score(0, swapButton));
   scoreInput.addEventListener('input', () => showScoreError(''));
   turnForm.addEventListener('submit', saveTurn);
   turnInput.addEventListener('input', () => showTurnError(''));
   document.getElementById('turn-cancel').addEventListener('click', () => turnDialog.close());
-  startEndGame(storage, () => {
-    open();
+  startEndGame(storage, (celebrate) => {
+    open(celebrate);
     // The result replaces the game, so start reading from its top.
     heading.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   });
-  window.addEventListener('hashchange', open);
+  window.addEventListener('hashchange', () => open());
   // Another tab changed the game.
   window.addEventListener('storage', () => {
     closeEndDialog();
