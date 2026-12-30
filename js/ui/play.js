@@ -1,5 +1,7 @@
 import {
   currentPlayer,
+  deleteTurn,
+  editTurn,
   loadGame,
   parseScore,
   playerTotal,
@@ -21,6 +23,14 @@ const scoreInput = form.elements.score;
 const swapButton = document.getElementById('play-swap');
 const errorText = document.getElementById('play-error');
 const status = document.getElementById('play-status');
+const historyHeading = document.getElementById('history-heading');
+const historyEmpty = document.getElementById('history-empty');
+const historyList = document.getElementById('history-list');
+const turnDialog = document.getElementById('turn-dialog');
+const turnDialogHeading = document.getElementById('turn-dialog-heading');
+const turnForm = document.getElementById('turn-form');
+const turnInput = turnForm.elements.score;
+const turnError = document.getElementById('turn-error');
 
 function scoreboardItem(game, player, onChoose) {
   const item = element('li', '');
@@ -51,13 +61,48 @@ function turnHeading(player) {
   return [playerBadge(player), turn];
 }
 
+function scoreText(score) {
+  return score === 0 ? 'Swap / pass' : String(score);
+}
+
+function turnPlayer(game, turn) {
+  return game.players.find(({ id }) => id === turn.playerId);
+}
+
+function turnItem(game, turn, onEdit, onDelete) {
+  const player = turnPlayer(game, turn);
+  const item = element('li', 'player turn');
+  const text = element('span', 'turn-text');
+  text.append(element('span', 'player-name', player.name), element('span', 'turn-score', scoreText(turn.score)));
+  const buttons = [['Edit', onEdit], ['Delete', onDelete]].map(([label, action]) => {
+    const button = element('button', 'button-secondary', label);
+    button.type = 'button';
+    button.setAttribute('aria-label', `${label} ${player.name}’s turn: ${scoreText(turn.score)}`);
+    button.addEventListener('click', () => action(turn.id));
+    return button;
+  });
+  item.dataset.turnId = turn.id;
+  item.append(playerBadge(player), text, ...buttons);
+  return item;
+}
+
+function showInputError(input, text, message) {
+  text.textContent = message;
+  text.hidden = !message;
+  input.setAttribute('aria-invalid', String(Boolean(message)));
+}
+
 function showScoreError(message) {
-  errorText.textContent = message;
-  errorText.hidden = !message;
-  scoreInput.setAttribute('aria-invalid', String(Boolean(message)));
+  showInputError(scoreInput, errorText, message);
+}
+
+function showTurnError(message) {
+  showInputError(turnInput, turnError, message);
 }
 
 export function startPlay(storage) {
+  let editedTurnId = null;
+
   function render() {
     const game = loadGame(storage);
     empty.hidden = Boolean(game);
@@ -67,9 +112,14 @@ export function startPlay(storage) {
     const focused = [...scoreboard.children].findIndex((item) => item.contains(document.activeElement));
     scoreboard.replaceChildren(...(game?.players ?? []).map((player) => scoreboardItem(game, player, choosePlayer)));
     scoreboard.children[focused]?.firstElementChild.focus();
+    const turns = game?.turns ?? [];
+    historyEmpty.hidden = turns.length > 0;
+    historyList.hidden = turns.length === 0;
+    historyList.replaceChildren(...turns.map((turn) => turnItem(game, turn, openTurn, removeTurn)).reverse());
   }
 
   function open() {
+    turnDialog.close();
     scoreInput.value = '';
     showScoreError('');
     status.textContent = '';
@@ -126,6 +176,70 @@ export function startPlay(storage) {
     score(points);
   }
 
+  function openTurn(turnId) {
+    status.textContent = '';
+    const game = loadGame(storage);
+    const turn = game?.turns.find(({ id }) => id === turnId);
+    if (!turn) {
+      render();
+      return;
+    }
+    editedTurnId = turnId;
+    turnDialogHeading.textContent = `Edit ${turnPlayer(game, turn).name}’s turn`;
+    turnInput.value = turn.score;
+    showTurnError('');
+    turnDialog.showModal();
+    turnInput.select();
+  }
+
+  function saveTurn(event) {
+    event.preventDefault();
+    const { score: points, error } = parseScore(turnInput.value, 0);
+    if (error) {
+      showTurnError(error);
+      turnInput.focus();
+      return;
+    }
+    const game = loadGame(storage);
+    const turn = game?.turns.find(({ id }) => id === editedTurnId);
+    if (turn) {
+      if (!saveGame(storage, editTurn(game, editedTurnId, points))) {
+        showTurnError(SAVE_ERROR);
+        return;
+      }
+      status.textContent = `${turnPlayer(game, turn).name}’s turn was changed to ${scoreText(points)}.`;
+    }
+    turnDialog.close();
+    render();
+    // The list was replaced, so put the keyboard focus back on the edited turn.
+    historyList.querySelector(`[data-turn-id="${editedTurnId}"] button`)?.focus({ preventScroll: true });
+  }
+
+  function removeTurn(turnId) {
+    status.textContent = '';
+    const shown = loadGame(storage);
+    const turn = shown?.turns.find(({ id }) => id === turnId);
+    if (!turn) {
+      render();
+      return;
+    }
+    const { name } = turnPlayer(shown, turn);
+    if (!confirm(`Delete ${name}’s turn (${scoreText(turn.score)})?`)) {
+      return;
+    }
+    const next = deleteTurn(shown, turnId);
+    if (!saveGame(storage, next)) {
+      status.textContent = SAVE_ERROR;
+      // The message is above the list, which may be scrolled far down.
+      status.scrollIntoView({ block: 'center' });
+      return;
+    }
+    status.textContent = `${name}’s turn was deleted. It’s ${currentPlayer(next).name}’s turn.`;
+    render();
+    // The tapped button is gone, so give keyboard and screen reader users a place to continue.
+    historyHeading.focus({ preventScroll: true });
+  }
+
   grid.append(...GRID_SCORES.map((points) => {
     const button = element('button', 'button-secondary score-button', points);
     button.type = 'button';
@@ -135,6 +249,9 @@ export function startPlay(storage) {
   form.addEventListener('submit', scoreCustom);
   swapButton.addEventListener('click', () => score(0));
   scoreInput.addEventListener('input', () => showScoreError(''));
+  turnForm.addEventListener('submit', saveTurn);
+  turnInput.addEventListener('input', () => showTurnError(''));
+  document.getElementById('turn-cancel').addEventListener('click', () => turnDialog.close());
   window.addEventListener('hashchange', open);
   // Another tab changed the game.
   window.addEventListener('storage', render);

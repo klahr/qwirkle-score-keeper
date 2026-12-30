@@ -44,12 +44,12 @@ export function createGame(players, startedAt = new Date()) {
   };
 }
 
-// Reads a typed score. Returns { score }, or { error } to show the user.
-export function parseScore(text) {
+// Reads a typed score of at least min. Returns { score }, or { error } to show the user.
+export function parseScore(text, min = 1) {
   const trimmed = text.trim();
   const score = Number(trimmed);
-  if (!/^\d+$/.test(trimmed) || score < 1 || !Number.isSafeInteger(score)) {
-    return { error: 'Enter a whole number, 1 or higher.' };
+  if (!/^\d+$/.test(trimmed) || score < min || !Number.isSafeInteger(score)) {
+    return { error: `Enter a whole number, ${min} or higher.` };
   }
   return { score };
 }
@@ -67,6 +67,21 @@ export function recordTurn(game, score) {
 // Returns the game with this player up next, without recording a turn for anyone skipped.
 export function setCurrentPlayer(game, playerId) {
   return game.players.some(({ id }) => id === playerId) ? { ...game, currentPlayerId: playerId } : game;
+}
+
+// Returns the game with this turn's score changed; whose turn it is stays the same.
+export function editTurn(game, turnId, score) {
+  return { ...game, turns: game.turns.map((turn) => (turn.id === turnId ? { ...turn, score } : turn)) };
+}
+
+// Returns the game without this turn. Deleting the latest turn undoes it: its player is up again.
+export function deleteTurn(game, turnId) {
+  const latest = game.turns.at(-1);
+  return {
+    ...game,
+    turns: game.turns.filter(({ id }) => id !== turnId),
+    currentPlayerId: latest?.id === turnId ? latest.playerId : game.currentPlayerId,
+  };
 }
 
 export function playerTotal(game, playerId) {

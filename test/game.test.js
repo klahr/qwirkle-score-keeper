@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   createGame,
   currentPlayer,
+  deleteTurn,
+  editTurn,
   loadGame,
   moveItem,
   parseScore,
@@ -184,6 +186,73 @@ test('resumes a saved game where it stopped', () => {
   const next = recordTurn(resumed, 8);
   assert.equal(playerTotal(next, 'id-1'), 14);
   assert.equal(currentPlayer(next).id, 'id-0');
+});
+
+// Turns of 5, 6, 7 and 8 by players 0, 1, 2 and 0, so player 1 is up.
+function gameWithTurns() {
+  return [5, 6, 7, 8].reduce(recordTurn, createGame(somePlayers(3)).game);
+}
+
+function totals(game) {
+  return game.players.map(({ id }) => playerTotal(game, id));
+}
+
+test('edits any turn, updating the total but not whose turn it is', () => {
+  const game = gameWithTurns();
+  const older = editTurn(game, game.turns[0].id, 12);
+  assert.deepEqual(older.turns, [{ ...game.turns[0], score: 12 }, ...game.turns.slice(1)]);
+  assert.deepEqual(totals(older), [20, 6, 7]);
+  assert.equal(currentPlayer(older).id, 'id-1');
+  const latest = editTurn(game, game.turns[3].id, 0);
+  assert.deepEqual(totals(latest), [5, 6, 7]);
+  assert.equal(latest.turns.length, 4);
+  assert.equal(currentPlayer(latest).id, 'id-1');
+  assert.deepEqual(totals(game), [13, 6, 7]);
+});
+
+test('deleting the latest turn makes it that player’s turn again', () => {
+  let game = gameWithTurns();
+  game = deleteTurn(game, game.turns[3].id);
+  assert.deepEqual(totals(game), [5, 6, 7]);
+  assert.equal(currentPlayer(game).id, 'id-0');
+  game = deleteTurn(game, game.turns[2].id);
+  assert.deepEqual(totals(game), [5, 6, 0]);
+  assert.equal(currentPlayer(game).id, 'id-2');
+});
+
+test('deleting the latest turn undoes it even after an override', () => {
+  const game = setCurrentPlayer(gameWithTurns(), 'id-2');
+  assert.equal(currentPlayer(deleteTurn(game, game.turns[3].id)).id, 'id-0');
+});
+
+test('deleting an older turn leaves the current player as it is', () => {
+  const game = gameWithTurns();
+  const next = deleteTurn(game, game.turns[1].id);
+  assert.deepEqual(next.turns, [game.turns[0], game.turns[2], game.turns[3]]);
+  assert.deepEqual(totals(next), [13, 0, 7]);
+  assert.equal(currentPlayer(next).id, 'id-1');
+});
+
+test('deleting the only turn returns to the start of the game', () => {
+  const { game } = createGame(somePlayers(2));
+  const played = recordTurn(game, 9);
+  assert.deepEqual(deleteTurn(played, played.turns[0].id), game);
+});
+
+test('ignores editing or deleting an unknown turn', () => {
+  const game = gameWithTurns();
+  assert.deepEqual(editTurn(game, 'unknown', 1), game);
+  assert.deepEqual(deleteTurn(game, 'unknown'), game);
+});
+
+test('accepts 0 for an edited turn and rejects anything but whole numbers', () => {
+  assert.deepEqual(parseScore('0', 0), { score: 0 });
+  assert.deepEqual(parseScore(' 24 ', 0), { score: 24 });
+  for (const text of ['', ' ', '-1', '1.5', '1e2', 'abc']) {
+    const result = parseScore(text, 0);
+    assert.equal(result.score, undefined, text);
+    assert.match(result.error, /whole number, 0 or higher/);
+  }
 });
 
 test('accepts whole number scores from 1 up', () => {
