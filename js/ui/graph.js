@@ -1,4 +1,4 @@
-import { axisTicks, scoreSeries, spreadLabels } from '../logic/graph.js';
+import { axisTicks, scoreSeries, spreadLabels, valuesUntil } from '../logic/graph.js';
 import { animate } from './animate.js';
 import { element, playerBadge } from './elements.js';
 
@@ -10,6 +10,9 @@ const MIN_TOP_SCORE = 10;
 
 const GROW_MS = 400;
 const GROW_STEPS = 10;
+const REPLAY_MS = 2500;
+// Lets the ranking above the graph arrive first.
+const REPLAY_DELAY_MS = 400;
 
 const compactNumber = new Intl.NumberFormat('en', { notation: 'compact' });
 
@@ -24,14 +27,14 @@ function drawing(className, paths) {
 }
 
 // The lines in a group that can be scaled, cut off where the graph ends on the right.
-function lineGroup(lines) {
+function lineGroup(lines, clipId) {
   const clip = document.createElementNS(SVG, 'clipPath');
-  clip.id = 'graph-clip';
+  clip.id = clipId;
   const area = document.createElementNS(SVG, 'rect');
   Object.entries({ x: -5, y: -5, width: 105, height: 110 }).forEach(([name, value]) => area.setAttribute(name, value));
   clip.append(area);
   const clipped = document.createElementNS(SVG, 'g');
-  clipped.setAttribute('clip-path', 'url(#graph-clip)');
+  clipped.setAttribute('clip-path', `url(#${clipId})`);
   const group = document.createElementNS(SVG, 'g');
   group.append(...lines);
   clipped.append(group);
@@ -96,9 +99,31 @@ function growLatestTurn(series, { group, dots, labels, leaders }) {
   leaders.forEach((leader) => animate(leader, { opacity: [0, 1] }, { duration: 150, delay: GROW_MS * 0.8 }));
 }
 
+// Draws the lines from the first turn to the last, with the dots at their tips.
+// Stops when a redraw replaces the lines.
+function replayGame(series, { lines, dots, leaders, linePath, dotPath }) {
+  const turnCount = series[0].values.length - 1;
+  const start = performance.now() + REPLAY_DELAY_MS;
+  function step() {
+    const progress = Math.min(1, Math.max(0, (performance.now() - start) / REPLAY_MS));
+    const turn = progress * turnCount;
+    series.forEach(({ values }, index) => {
+      const until = valuesUntil(values, turn);
+      lines[index].setAttribute('d', linePath(until, turn));
+      dots[index].setAttribute('d', dotPath(until.at(-1), turn));
+    });
+    if (progress < 1 && lines[0].isConnected) {
+      requestAnimationFrame(step);
+    }
+  }
+  step();
+  // They only fit once the dots have arrived.
+  leaders.forEach((leader) => animate(leader, { opacity: [0, 1] }, { duration: 150, delay: REPLAY_DELAY_MS + REPLAY_MS }));
+}
+
 // Draws the game's scores turn by turn in the container. Needs at least one turn.
-// Given the game before the latest turn, the lines grow from there.
-export function renderGraph(container, game, previous) {
+// Given the game before the latest turn, the lines grow from there. With replay, the whole game is drawn from the start.
+export function renderGraph(container, game, { previous, replay = false } = {}) {
   const series = scoreSeries(game);
   const turnCount = game.turns.length;
   const top = topScore(series, turnCount);
@@ -106,14 +131,16 @@ export function renderGraph(container, game, previous) {
   const y = (score) => 100 - (score / top) * 100;
 
   const scoreTicks = axisTicks(top, 4);
-  const lines = series.map(({ player, values }) => path(
-    'graph-line',
-    `M${values.map((score, turn) => `${x(turn)} ${y(score)}`).join('L')}`,
-    player.color,
-  ));
+  // The last value is at lastTurn, which can be partway through a turn.
+  const linePath = (values, lastTurn) => (
+    `M${values.map((score, turn) => `${x(Math.min(turn, lastTurn))} ${y(score)}`).join('L')}`
+  );
+  const lines = series.map(({ player, values }) => path('graph-line', linePath(values, turnCount), player.color));
   // A line without length, whose round ends make a dot that isn't stretched.
-  const dots = series.map(({ player, values }) => path('graph-dot', `M100 ${y(values.at(-1))}h0`, player.color));
-  const { group, nodes } = lineGroup(lines);
+  const dotPath = (score, turn) => `M${x(turn)} ${y(score)}h0`;
+  const dots = series.map(({ player, values }) => path('graph-dot', dotPath(values.at(-1), turnCount), player.color));
+  // The play view and the final result each have a graph in the page, so their ids must differ.
+  const { group, nodes } = lineGroup(lines, `${container.id}-clip`);
   const grid = scoreTicks.map((score) => path('graph-grid', `M0 ${y(score)}H100`));
 
   const ends = series.map(({ values }) => y(values.at(-1)));
@@ -144,7 +171,7 @@ export function renderGraph(container, game, previous) {
   turnAxis.append(...axisTicks(turnCount, 5).map((turn) => placed(element('span', 'graph-turn', turn), 'left', x(turn))));
 
   const totals = series.map(({ player, values }) => `${player.name} ${values.at(-1)}`).join(', ');
-  container.setAttribute('aria-label', `Total scores after ${turnCount} ${turnCount === 1 ? 'turn' : 'turns'}: ${totals}`);
+  container.setAttribute('aria-label', `${game.finishedAt ? 'Final' : 'Total'} scores after ${turnCount} ${turnCount === 1 ? 'turn' : 'turns'}: ${totals}`);
   container.replaceChildren(
     scoreAxis,
     drawing('graph-plot', [...grid, ...nodes, ...dots]),
@@ -155,5 +182,8 @@ export function renderGraph(container, game, previous) {
   );
   if (previous && turnCount === previous.turns.length + 1) {
     growLatestTurn(series, { group, dots, labels: [...labels.children], leaders });
+  }
+  if (replay) {
+    replayGame(series, { lines, dots, leaders, linePath, dotPath });
   }
 }

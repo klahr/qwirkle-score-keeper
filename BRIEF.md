@@ -13,13 +13,13 @@ Players of a Qwirkle game who want to record each turn's score and follow how th
 - **History:** the list of turns is shown at the bottom of the play view. Any turn can be edited or deleted.
 - **End of game:** tap "End game" and pick who went out, with the last scorer preselected. That player gets 6 bonus points automatically. The final result ranks the players; those tied for the highest score share the win. It stays in the play view until a new game starts.
 - **Past games:** a list of finished games with date, players, scores and winner.
-- **Graph:** shows each player's score progression during the game.
+- **Graph:** shows each player's score progression during the game. The final result shows it too, replayed from the first turn when the game ends.
 - **Animation:** animate the game where possible.
 
 ## Data & storage
 Data is saved in the browser's local storage, with no server.
 - Saved players.
-- Past games: date, players, scores, who went out and winner or winners.
+- Past games: date, players, scores, turns (for the graph), who went out and winner or winners.
 - The unfinished game, which resumes automatically after a reload or a locked phone.
 
 ## Platform & stack

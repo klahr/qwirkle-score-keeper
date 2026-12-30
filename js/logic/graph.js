@@ -1,13 +1,29 @@
+import { WENT_OUT_BONUS } from './game.js';
+
 // Returns one { player, values } per player: values[0] is 0 and values[n] is the
 // player's total after n turns by anyone, so all lines share the same turns.
+// In a finished game the last value includes the bonus, so the lines end at the final scores.
 export function scoreSeries(game) {
   return game.players.map((player) => {
     const values = [0];
     for (const { playerId, score } of game.turns) {
       values.push(values.at(-1) + (playerId === player.id ? score : 0));
     }
+    if (player.id === game.wentOutId) {
+      values[values.length - 1] += WENT_OUT_BONUS;
+    }
     return { player, values };
   });
+}
+
+// Returns the values up to a point in the game, which can be partway through a turn: 1.5 is halfway through turn 2.
+export function valuesUntil(values, turn) {
+  const played = Math.floor(turn);
+  const until = values.slice(0, played + 1);
+  if (turn > played) {
+    until.push(values[played] + (values[played + 1] - values[played]) * (turn - played));
+  }
+  return until;
 }
 
 // Whole, evenly spaced axis values from 0 up to at most max, with at most maxSteps steps.

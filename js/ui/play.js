@@ -153,7 +153,7 @@ export function startPlay(storage) {
     graphEmpty.hidden = turns.length > 0;
     graph.hidden = turns.length === 0;
     if (turns.length > 0) {
-      renderGraph(graph, game, animated ? previous : null);
+      renderGraph(graph, game, { previous: animated ? previous : null });
     }
     historyEmpty.hidden = turns.length > 0;
     historyList.hidden = turns.length === 0;

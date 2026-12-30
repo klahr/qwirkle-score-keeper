@@ -2,6 +2,7 @@ import { WENT_OUT_BONUS, finishGame, lastScorerId, loadGame } from '../logic/gam
 import { rankPlayers, winnerMessage } from '../logic/past-games.js';
 import { confetti, enter, motionAllowed, pop } from './animate.js';
 import { SAVE_ERROR, element, playerBadge } from './elements.js';
+import { renderGraph } from './graph.js';
 
 const dialog = document.getElementById('end-dialog');
 const form = document.getElementById('end-form');
@@ -10,6 +11,8 @@ const errorText = document.getElementById('end-error');
 const resultSection = document.getElementById('play-result');
 const winnerText = document.getElementById('result-winner');
 const ranking = document.getElementById('result-ranking');
+const graphSection = document.getElementById('result-graph-section');
+const graph = document.getElementById('result-graph');
 
 // How long the second tap of a double tap can come after the first.
 const DOUBLE_TAP_MS = 500;
@@ -58,10 +61,16 @@ export function showResult(finished, celebrate) {
   if (!finished) {
     return;
   }
-  const { players, wentOutId } = finished;
+  const { players, wentOutId, turns } = finished;
+  const animated = celebrate && motionAllowed();
   winnerText.textContent = winnerMessage(finished);
   ranking.replaceChildren(...rankPlayers(players).map((player) => rankingItem(player, wentOutId)));
-  if (celebrate && motionAllowed()) {
+  // Games finished before the turns were saved have no graph.
+  graphSection.hidden = !turns?.length;
+  if (!graphSection.hidden) {
+    renderGraph(graph, finished, { replay: animated });
+  }
+  if (animated) {
     celebrateWinners(finished);
   }
 }

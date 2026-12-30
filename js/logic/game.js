@@ -101,7 +101,8 @@ export function lastScorerId(game) {
   return game.turns.findLast(({ score }) => score > 0)?.playerId ?? null;
 }
 
-// Returns the finished game to keep: final scores with the bonus, and everyone with the highest score as winners.
+// Returns the finished game to keep: final scores with the bonus, everyone with the highest score as winners,
+// and the turns for the graph.
 export function finalResult(game, wentOutId, finishedAt = new Date()) {
   const players = game.players.map((player) => ({
     ...player,
@@ -112,6 +113,7 @@ export function finalResult(game, wentOutId, finishedAt = new Date()) {
     startedAt: game.startedAt,
     finishedAt: finishedAt.toISOString(),
     players,
+    turns: game.turns.map(({ playerId, score }) => ({ playerId, score })),
     wentOutId,
     winnerIds: players.filter(({ score }) => score === highest).map(({ id }) => id),
   };

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, deleteTurn, editTurn, playerTotal, recordTurn, setCurrentPlayer } from '../js/logic/game.js';
-import { axisTicks, scoreSeries, spreadLabels } from '../js/logic/graph.js';
+import { createGame, deleteTurn, editTurn, finalResult, playerTotal, recordTurn, setCurrentPlayer } from '../js/logic/game.js';
+import { axisTicks, scoreSeries, spreadLabels, valuesUntil } from '../js/logic/graph.js';
 
 function newGame(count) {
   const players = Array.from({ length: count }, (_, i) => ({
@@ -69,6 +69,23 @@ test('ends at the players’ totals in a long game', () => {
     assert.equal(line.length, 71);
     assert.equal(line.at(-1), playerTotal(game, player.id));
   }
+});
+
+test('a finished game ends at the final scores, with the bonus on the last turn', () => {
+  const finished = finalResult(play(newGame(2), 5, 3, 2), 'id-1');
+  assert.deepEqual(values(finished), [
+    [0, 5, 5, 7],
+    [0, 0, 3, 9],
+  ]);
+  assert.deepEqual(values(finished).map((line) => line.at(-1)), finished.players.map(({ score }) => score));
+});
+
+test('gives the values up to a point in the game, also partway through a turn', () => {
+  assert.deepEqual(valuesUntil([0, 4, 10], 0), [0]);
+  assert.deepEqual(valuesUntil([0, 4, 10], 0.5), [0, 2]);
+  assert.deepEqual(valuesUntil([0, 4, 10], 1), [0, 4]);
+  assert.deepEqual(valuesUntil([0, 4, 10], 1.5), [0, 4, 7]);
+  assert.deepEqual(valuesUntil([0, 4, 10], 2), [0, 4, 10]);
 });
 
 test('axis ticks are round whole numbers within the range', () => {

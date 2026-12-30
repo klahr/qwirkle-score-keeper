@@ -295,6 +295,7 @@ test('gives 6 bonus points to the player who went out, which can decide the winn
     startedAt: '2026-12-30T18:00:00.000Z',
     finishedAt: '2026-12-30T19:00:00.000Z',
     players: [{ ...a, score: 10 }, { ...b, score: 11 }],
+    turns: [{ playerId: 'id-0', score: 10 }, { playerId: 'id-1', score: 5 }],
     wentOutId: 'id-1',
     winnerIds: ['id-1'],
   });
