@@ -4,13 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Qwirkle Score Keeper</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f2430'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23f28c28'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231a1c23'/%3E%3Ccircle cx='11' cy='11' r='4' fill='%23e5484d'/%3E%3Crect x='17.5' y='7.5' width='7' height='7' rx='1' fill='%23f5b51b'/%3E%3Cpath d='M11 16.5 15.5 21 11 25.5 6.5 21z' fill='%233b82f6'/%3E%3Cpath d='M21 17l4.5 8h-9z' fill='%233fae5a'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#ffffff">
   <link rel="stylesheet" href="css/styles.css">
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
   <header class="app-header">
-    <p class="app-title">Qwirkle Score Keeper</p>
+    <p class="app-title">
+      <svg class="app-logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1a1c23"/><circle cx="11" cy="11" r="4" fill="#e5484d"/><rect x="17.5" y="7.5" width="7" height="7" rx="1" fill="#f5b51b"/><path d="M11 16.5 15.5 21 11 25.5 6.5 21z" fill="#3b82f6"/><path d="M21 17l4.5 8h-9z" fill="#3fae5a"/></svg>
+      Qwirkle Score Keeper
+    </p>
   </header>
 
   <main>
@@ -121,10 +125,22 @@
   </main>
 
   <nav class="app-nav" aria-label="Views">
-    <a href="#players" aria-current="page">Players</a>
-    <a href="#setup">Setup</a>
-    <a href="#play">Play</a>
-    <a href="#past-games">Past games</a>
+    <a href="#players" aria-current="page">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.4c2.1 0.9 3.5 2.9 3.5 5.6"/></svg>
+      Players
+    </a>
+    <a href="#setup">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>
+      Setup
+    </a>
+    <a href="#play">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg>
+      Play
+    </a>
+    <a href="#past-games">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.7-6.2L3.5 8.5M3.5 3.5v5h5M12 7.5V12l3 2"/></svg>
+      Past games
+    </a>
   </nav>
 </body>
 </html>
