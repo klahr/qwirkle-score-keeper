@@ -74,7 +74,10 @@
         <p id="play-error" class="error" role="alert" hidden></p>
         <button id="play-swap" type="button" class="swap-button">Swap / pass</button>
         <p id="play-status" class="status" role="status"></p>
-        <h2 id="history-heading" class="history-heading" tabindex="-1">Turns</h2>
+        <h2 class="play-subheading">Score graph</h2>
+        <p id="graph-empty" class="placeholder">The graph starts with the first turn.</p>
+        <div id="graph" class="graph" role="img" hidden></div>
+        <h2 id="history-heading" class="play-subheading" tabindex="-1">Turns</h2>
         <p id="history-empty" class="placeholder">No turns yet.</p>
         <ol id="history-list" class="player-list" aria-labelledby="history-heading" reversed></ol>
       </div>

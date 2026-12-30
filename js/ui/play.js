@@ -10,6 +10,7 @@ import {
   setCurrentPlayer,
 } from '../logic/game.js';
 import { SAVE_ERROR, element, playerBadge } from './elements.js';
+import { renderGraph } from './graph.js';
 
 const GRID_SCORES = Array.from({ length: 15 }, (_, index) => index + 1);
 
@@ -23,6 +24,8 @@ const scoreInput = form.elements.score;
 const swapButton = document.getElementById('play-swap');
 const errorText = document.getElementById('play-error');
 const status = document.getElementById('play-status');
+const graph = document.getElementById('graph');
+const graphEmpty = document.getElementById('graph-empty');
 const historyHeading = document.getElementById('history-heading');
 const historyEmpty = document.getElementById('history-empty');
 const historyList = document.getElementById('history-list');
@@ -113,6 +116,11 @@ export function startPlay(storage) {
     scoreboard.replaceChildren(...(game?.players ?? []).map((player) => scoreboardItem(game, player, choosePlayer)));
     scoreboard.children[focused]?.firstElementChild.focus();
     const turns = game?.turns ?? [];
+    graphEmpty.hidden = turns.length > 0;
+    graph.hidden = turns.length === 0;
+    if (turns.length > 0) {
+      renderGraph(graph, game);
+    }
     historyEmpty.hidden = turns.length > 0;
     historyList.hidden = turns.length === 0;
     historyList.replaceChildren(...turns.map((turn) => turnItem(game, turn, openTurn, removeTurn)).reverse());
