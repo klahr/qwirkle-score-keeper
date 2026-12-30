@@ -1,0 +1,41 @@
+# Qwirkle Score Keeper
+
+A web page for keeping score in the board game Qwirkle, made for one phone passed around the table. It is plain HTML, CSS and JavaScript with no build step, server or accounts; data stays in the browser's local storage.
+
+The project is at the skeleton stage: you can switch between the views, but their contents are placeholders. [BRIEF.md](BRIEF.md) describes the planned features.
+
+## Run
+
+There is nothing to install. In the project folder:
+
+```sh
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000>. Opening `index.html` directly as a file doesn't work, because browsers block JavaScript modules there.
+
+## Test
+
+With a current version of [Node.js](https://nodejs.org/) installed:
+
+```sh
+node --test
+```
+
+## Publish with GitHub Pages
+
+1. Push the project to GitHub.
+2. In the repository, open **Settings → Pages**.
+3. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
+4. Choose the `main` branch and the `/ (root)` folder, then **Save**.
+
+After a minute or so the page is at `https://<user>.github.io/<repository>/`. Every push to `main` publishes again. Keep all paths in the code relative so the page works under that subpath. The empty `.nojekyll` file makes GitHub serve the files as they are.
+
+## Layout
+
+- `index.html`: the page, with one section per view
+- `css/styles.css`: styles, phone first
+- `js/main.js`: entry point
+- `js/ui/`: display code, which may use the DOM
+- `js/logic/`: logic without DOM access, tested with Node
+- `test/`: tests for `js/logic/`

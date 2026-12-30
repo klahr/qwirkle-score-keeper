@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Qwirkle Score Keeper</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f2430'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23f28c28'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <p class="app-title">Qwirkle Score Keeper</p>
+  </header>
+
+  <main>
+    <section data-view="players" aria-labelledby="players-heading">
+      <h1 id="players-heading">Players</h1>
+      <p class="placeholder">Saved players will appear here.</p>
+    </section>
+    <section data-view="setup" aria-labelledby="setup-heading" hidden>
+      <h1 id="setup-heading">Game setup</h1>
+      <p class="placeholder">Choose who is playing and the turn order here.</p>
+    </section>
+    <section data-view="play" aria-labelledby="play-heading" hidden>
+      <h1 id="play-heading">Play</h1>
+      <p class="placeholder">The current game will appear here.</p>
+    </section>
+    <section data-view="past-games" aria-labelledby="past-games-heading" hidden>
+      <h1 id="past-games-heading">Past games</h1>
+      <p class="placeholder">Finished games will appear here.</p>
+    </section>
+  </main>
+
+  <nav class="app-nav" aria-label="Views">
+    <a href="#players" aria-current="page">Players</a>
+    <a href="#setup">Setup</a>
+    <a href="#play">Play</a>
+    <a href="#past-games">Past games</a>
+  </nav>
+</body>
+</html>

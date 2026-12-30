@@ -1,0 +1,119 @@
+:root {
+  --color-bg: #f6f4ef;
+  --color-surface: #ffffff;
+  --color-text: #1f2430;
+  --color-muted: #5b6172;
+  --color-border: #d9d5ca;
+  --color-accent: #1d5fa8;
+  --touch-size: 3rem;
+  --nav-height: 3.75rem;
+  --page-width: 40rem;
+  --space: 1rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  /* Keeps the end of the page clear of the fixed navigation. */
+  padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: 1.125rem/1.5 system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+
+h1 {
+  margin: 0 0 var(--space);
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+/* At least 16px text, so iOS doesn't zoom in when a field gets focus. */
+button,
+input,
+select {
+  min-height: var(--touch-size);
+  max-width: 100%;
+  font: inherit;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: -3px;
+}
+
+.app-header {
+  padding: calc(0.75rem + env(safe-area-inset-top)) var(--space) 0.75rem;
+  background: var(--color-text);
+  color: var(--color-surface);
+}
+
+.app-title {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  font-weight: 700;
+}
+
+main {
+  max-width: calc(var(--page-width) + 2 * var(--space));
+  margin: 0 auto;
+  padding: 1.5rem var(--space);
+}
+
+.placeholder {
+  margin: 0;
+  padding: 1.5rem var(--space);
+  border: 2px dashed var(--color-border);
+  border-radius: 0.75rem;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.app-nav {
+  position: fixed;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.app-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--nav-height);
+  padding: 0 0.25rem;
+  border-top: 4px solid transparent;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.app-nav a[aria-current="page"] {
+  border-top-color: var(--color-accent);
+  color: var(--color-accent);
+  font-weight: 700;
+}
