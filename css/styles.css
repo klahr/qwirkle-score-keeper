@@ -302,7 +302,7 @@ a.button-secondary {
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 0.5rem;
-  margin: 0;
+  margin: 0 0 0.75rem;
   padding: 0;
   list-style: none;
 }
@@ -336,13 +336,6 @@ a.button-secondary {
 /* Keeps a dark badge apart from the accent color. */
 .scoreboard-player .player-badge {
   border: 2px solid var(--color-surface);
-}
-
-.scoreboard-hint {
-  margin: 0.5rem 0 0.75rem;
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  text-align: center;
 }
 
 .scoreboard-name {
