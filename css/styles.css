@@ -661,7 +661,7 @@ a.result-link {
 
 .graph-score-axis,
 .graph-labels,
-.graph-turn-axis {
+.graph-round-axis {
   position: relative;
 }
 
@@ -741,17 +741,17 @@ a.result-link {
   white-space: nowrap;
 }
 
-.graph-turn-axis {
+.graph-round-axis {
   grid-column: 2;
 }
 
-.graph-turn {
+.graph-round {
   position: absolute;
   bottom: 0;
   transform: translateX(-50%);
 }
 
-.graph-turn-title {
+.graph-round-title {
   grid-column: 2;
   margin-top: 0.25rem;
   text-align: center;

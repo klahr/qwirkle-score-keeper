@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, deleteTurn, editTurn, finalResult, playerTotal, recordTurn, setCurrentPlayer } from '../js/logic/game.js';
+import { createGame, deleteTurn, editTurn, finalResult, groupRounds, playerTotal, recordTurn, setCurrentPlayer } from '../js/logic/game.js';
 import { averagePoints, axisTicks, curveBetween, curveUntil, scoreSeries, smoothCurve, spreadLabels } from '../js/logic/graph.js';
 
 function newGame(count) {
@@ -17,13 +17,13 @@ function play(game, ...scores) {
   return scores.reduce(recordTurn, game);
 }
 
-// Points are written as [turn, total].
+// Points are written as [round, total].
 function points(...pairs) {
-  return pairs.map(([turn, total]) => ({ turn, total }));
+  return pairs.map(([round, total]) => ({ round, total }));
 }
 
 function pairs(line) {
-  return line.map(({ turn, total }) => [turn, total]);
+  return line.map(({ round, total }) => [round, total]);
 }
 
 function playerPoints(game) {
@@ -39,20 +39,26 @@ function averageTotals(game, pastGames) {
   return averagePoints(game, pastGames).map(({ total }) => Number(total.toFixed(6)));
 }
 
-function totalAt(curve, turn) {
-  return curveUntil(curve, turn).at(-1).at(-1).total;
+function totalAt(curve, round) {
+  return curveUntil(curve, round).at(-1).at(-1).total;
 }
 
-test('starts every player at 0 before the first turn', () => {
+test('starts every player at 0 before the first round', () => {
   const game = newGame(3);
   assert.deepEqual(playerPoints(game), [[[0, 0]], [[0, 0]], [[0, 0]]]);
   assert.deepEqual(scoreSeries(game).map(({ player }) => player), game.players);
 });
 
-test('has a point for each of a player’s own turns, also swaps, and runs level to the latest turn', () => {
-  assert.deepEqual(playerPoints(play(newGame(2), 5, 3, 0, 12)), [
-    [[0, 0], [1, 5], [3, 5], [4, 5]],
-    [[0, 0], [2, 3], [4, 15]],
+test('has a point for each round, also for swaps, and is level until the player has had their turn', () => {
+  const game = play(newGame(2), 5, 3, 0);
+  assert.deepEqual(playerPoints(game), [
+    [[0, 0], [1, 5], [2, 5]],
+    [[0, 0], [1, 3], [2, 3]],
+  ]);
+  // The rest of the round changes its point instead of adding one.
+  assert.deepEqual(playerPoints(play(game, 12)), [
+    [[0, 0], [1, 5], [2, 5]],
+    [[0, 0], [1, 3], [2, 15]],
   ]);
 });
 
@@ -61,25 +67,25 @@ test('follows who actually played when the turn order is overridden', () => {
   game = play(setCurrentPlayer(game, 'id-2'), 6);
   game = play(setCurrentPlayer(game, 'id-2'), 7);
   assert.deepEqual(playerPoints(game), [
-    [[0, 0], [1, 4], [3, 4]],
-    [[0, 0], [3, 0]],
-    [[0, 0], [2, 6], [3, 13]],
+    [[0, 0], [1, 4], [2, 4]],
+    [[0, 0], [1, 0], [2, 0]],
+    [[0, 0], [1, 6], [2, 13]],
   ]);
 });
 
-test('an edited turn changes the totals from that turn on', () => {
+test('an edited turn changes the totals from that round on', () => {
   const game = play(newGame(2), 5, 3, 2);
   assert.deepEqual(playerPoints(editTurn(game, game.turns[0].id, 10)), [
-    [[0, 0], [1, 10], [3, 12]],
-    [[0, 0], [2, 3], [3, 3]],
+    [[0, 0], [1, 10], [2, 12]],
+    [[0, 0], [1, 3], [2, 3]],
   ]);
 });
 
 test('a deleted turn is left out, also when it is the only one', () => {
   const game = play(newGame(2), 5, 3, 2);
   assert.deepEqual(playerPoints(deleteTurn(game, game.turns[0].id)), [
-    [[0, 0], [2, 2]],
-    [[0, 0], [1, 3], [2, 3]],
+    [[0, 0], [1, 2]],
+    [[0, 0], [1, 3]],
   ]);
   const single = play(newGame(2), 5);
   assert.deepEqual(playerPoints(deleteTurn(single, single.turns[0].id)), [[[0, 0]], [[0, 0]]]);
@@ -88,23 +94,19 @@ test('a deleted turn is left out, also when it is the only one', () => {
 test('ends at the players’ totals in a long game', () => {
   const game = play(newGame(4), ...Array.from({ length: 70 }, (_, i) => i % 13));
   for (const { player, points: line } of scoreSeries(game)) {
-    assert.deepEqual(line.at(-1), { turn: 70, total: playerTotal(game, player.id) });
+    assert.deepEqual(line.at(-1), { round: 18, total: playerTotal(game, player.id) });
   }
 });
 
-test('the bonus is part of the last turn when the player who went out took it', () => {
-  const finished = finalResult(play(newGame(2), 5, 3, 2), 'id-0');
+test('the bonus is part of the last round, whoever took the last turn', () => {
+  const game = play(newGame(2), 5, 3, 2);
+  const finished = finalResult(game, 'id-0');
   assert.deepEqual(playerPoints(finished), [
-    [[0, 0], [1, 5], [3, 13]],
-    [[0, 0], [2, 3], [3, 3]],
+    [[0, 0], [1, 5], [2, 13]],
+    [[0, 0], [1, 3], [2, 3]],
   ]);
   assert.deepEqual(playerPoints(finished).map((line) => line.at(-1)[1]), finished.players.map(({ score }) => score));
-});
-
-test('the bonus is a rise at the end when someone else took the last turn', () => {
-  const game = play(newGame(3), 5, 3, 2, 4);
-  assert.deepEqual(playerPoints(finalResult(game, 'id-1'))[1], [[0, 0], [2, 3], [3, 3], [4, 9]]);
-  assert.deepEqual(playerPoints(finalResult(game, 'id-2'))[2], [[0, 0], [3, 2], [4, 8]]);
+  assert.deepEqual(playerPoints(finalResult(game, 'id-1'))[1], [[0, 0], [1, 3], [2, 9]]);
 });
 
 test('the average follows the typical score for each of a player’s turns', () => {
@@ -113,12 +115,12 @@ test('the average follows the typical score for each of a player’s turns', () 
   // Both players score the same in each round, in three games.
   const pastGames = ['a', 'b', 'c'].map((id) => pastGame(id, 2, ...scores.flatMap((score) => [score, score])));
   // The typical scores are 4 (turns 1-3), 5 (1-4), 6 (1-5), 8 (2-6), 9 (3-6) and 10 (4-6).
-  assert.deepEqual(averageTotals(game, pastGames), [0, 2, 4, 6.5, 9, 12, 15, 19, 23, 27.5, 32, 37, 42]);
+  assert.deepEqual(averageTotals(game, pastGames), [0, 4, 9, 15, 23, 32, 42]);
 });
 
 test('the typical score counts every recorded turn equally', () => {
   const pastGames = [pastGame('a', 1, 0, 0, 0), pastGame('b', 1, 10), pastGame('c', 1, 10)];
-  assert.deepEqual(averageTotals(play(newGame(2), 1, 1), pastGames), [0, 2, 4]);
+  assert.deepEqual(averageTotals(play(newGame(2), 1, 1), pastGames), [0, 4]);
 });
 
 test('the average counts earlier turns by who played them', () => {
@@ -126,7 +128,7 @@ test('the average counts earlier turns by who played them', () => {
     .map(([playerId, score]) => ({ playerId, score }));
   const pastGames = ['a', 'b', 'c'].map((startedAt) => ({ startedAt, turns }));
   // Turn 1 has the scores 1, 5, 9, 1 and 5. Turn 2 also has 13.
-  const [, , first, , second] = averageTotals(play(newGame(2), 1, 1, 1, 1), pastGames);
+  const [, first, second] = averageTotals(play(newGame(2), 1, 1, 1, 1), pastGames);
   assert.equal(first, 4.2);
   assert.equal(second, 9.866667);
 });
@@ -135,7 +137,7 @@ test('the average uses the overall average where fewer than 3 games reached a tu
   const pastGames = [pastGame('a', 1, 3, 3, 9, 9), pastGame('b', 1, 3, 3), pastGame('c', 1, 3)];
   // The overall average is 33 / 7. Only turn 1 is reached by 3 games, and is typically 24 / 6.
   const totals = averageTotals(play(newGame(2), 1, 1, 1, 1, 1, 1), pastGames);
-  assert.deepEqual([totals[2], totals[4], totals[6]], [4, 4 + 33 / 7, 4 + 66 / 7].map((total) => Number(total.toFixed(6))));
+  assert.deepEqual(totals.slice(1), [4, 4 + 33 / 7, 4 + 66 / 7].map((total) => Number(total.toFixed(6))));
 });
 
 test('the average is straight with fewer than 3 earlier games with turns', () => {
@@ -146,9 +148,9 @@ test('the average is straight with fewer than 3 earlier games with turns', () =>
     { startedAt: 'b' },
     pastGame('c', 1, 9),
   ];
-  assert.deepEqual(averageTotals(game, pastGames), [0, 3, 6, 9]);
+  assert.deepEqual(averageTotals(game, pastGames), [0, 6, 9]);
   // The game itself doesn't count once it is finished.
-  assert.deepEqual(averageTotals(game, [...pastGames, { startedAt: 'now', turns: game.turns }]), [0, 3, 6, 9]);
+  assert.deepEqual(averageTotals(game, [...pastGames, { startedAt: 'now', turns: game.turns }]), [0, 6, 9]);
 });
 
 test('the average is the same after as many turns each in games of different sizes', () => {
@@ -158,11 +160,12 @@ test('the average is the same after as many turns each in games of different siz
     pastGame('c', 4, 8, 6, 4, 2, 3, 5, 7, 9),
   ];
   const [two, four] = [2, 4].map((count) => averageTotals(play(newGame(count), ...Array(count * 3).fill(1)), pastGames));
-  for (const round of [1, 2, 3]) {
-    assert.equal(two[round * 2], four[round * 4]);
-  }
+  assert.equal(two.length, 4);
+  assert.deepEqual(two, four);
   // Partway through a round the average player has had part of a turn.
-  assert.equal(two[1], four[2]);
+  const [partOfTwo, partOfFour] = [2, 4].map((count) => averageTotals(play(newGame(count), ...Array(count / 2).fill(1)), pastGames));
+  assert.deepEqual(partOfTwo, [0, two[1] / 2]);
+  assert.deepEqual(partOfFour, partOfTwo);
 });
 
 test('there is no average without turns from earlier games', () => {
@@ -180,12 +183,12 @@ test('a curve passes through its points without dipping or overshooting', () => 
   ];
   for (const line of lines) {
     const curve = smoothCurve(line);
-    line.forEach(({ turn, total }) => assert.equal(totalAt(curve, turn), total));
+    line.forEach(({ round, total }) => assert.equal(totalAt(curve, round), total));
     line.slice(1).forEach((end, index) => {
       const start = line[index];
       let last = start.total;
       for (let step = 1; step <= 50; step += 1) {
-        const total = totalAt(curve, start.turn + ((end.turn - start.turn) * step) / 50);
+        const total = totalAt(curve, start.round + ((end.round - start.round) * step) / 50);
         assert.ok(total >= last - 1e-9 && total <= end.total + 1e-9, `${total} after ${last}, before ${end.total}`);
         last = total;
       }
@@ -205,7 +208,7 @@ test('gives the curve up to a point in the game, keeping its shape', () => {
   assert.deepEqual(curveUntil(curve, 2), curve.slice(0, 1));
   assert.deepEqual(curveUntil(curve, 0), [points([0, 0], [0, 0], [0, 0], [0, 0])]);
   const until = curveUntil(curve, 1.5);
-  assert.equal(until.at(-1).at(-1).turn, 1.5);
+  assert.equal(until.at(-1).at(-1).round, 1.5);
   assert.ok(Math.abs(totalAt(until, 0.7) - totalAt(curve, 0.7)) < 1e-9);
 });
 
@@ -214,16 +217,16 @@ test('a new turn changes every curve from exactly its old shape to its new one',
   let game = newGame(3);
   for (const score of [4, 6, 0, 7, 12]) {
     const before = scoreSeries(game).map((line) => smoothCurve(line.points));
-    const turnCount = game.turns.length;
-    const next = play(turnCount === 4 ? setCurrentPlayer(game, 'id-0') : game, score);
+    const next = play(game.turns.length === 4 ? setCurrentPlayer(game, 'id-0') : game, score);
     scoreSeries(next).forEach((line, index) => {
       const after = smoothCurve(line.points);
       const start = curveBetween(before[index], after, 0);
       assert.deepEqual(start.slice(0, before[index].length), before[index]);
       assert.deepEqual(start.at(-1).at(-1), before[index].at(-1).at(-1));
       assert.deepEqual(curveBetween(before[index], after, 1), after);
-      // All lines end at the same turn on the way.
-      assert.equal(curveBetween(before[index], after, 0.5).at(-1).at(-1).turn, turnCount + 0.5);
+      // All lines end at the same place on the way: halfway into a new round, or at the round that goes on.
+      const ends = (groupRounds(game.turns).length + groupRounds(next.turns).length) / 2;
+      assert.equal(curveBetween(before[index], after, 0.5).at(-1).at(-1).round, ends);
     });
     game = next;
   }

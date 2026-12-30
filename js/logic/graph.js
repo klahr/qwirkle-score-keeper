@@ -1,32 +1,23 @@
-import { WENT_OUT_BONUS } from './game.js';
+import { groupRounds, WENT_OUT_BONUS } from './game.js';
 
 // How many turn numbers on each side count towards a turn number's typical score.
 const TYPICAL_REACH = 2;
 // Turn numbers that fewer earlier games reached use the overall average instead.
 const MIN_TYPICAL_GAMES = 3;
 
-// Returns one { player, points } per player. Each point is their total after a turn, as { turn, total } where turn
-// counts everyone's turns. They start at 0, have a point for each of the player's own turns and end at the latest turn.
+// Returns one { player, points } per player. Each point is their total after a round, as { round, total }. They start
+// at 0 and end at the latest round, where the line is level until the player has had their turn in it.
 // In a finished game the last point includes the bonus, so the lines end at the final scores.
 export function scoreSeries(game) {
-  const turnCount = game.turns.length;
+  const rounds = groupRounds(game.turns);
   return game.players.map((player) => {
-    const points = [{ turn: 0, total: 0 }];
-    game.turns.forEach(({ playerId, score }, index) => {
-      if (playerId === player.id) {
-        points.push({ turn: index + 1, total: points.at(-1).total + score });
-      }
+    const points = [{ round: 0, total: 0 }];
+    rounds.forEach((turns, index) => {
+      const score = turns.find(({ playerId }) => playerId === player.id)?.score ?? 0;
+      points.push({ round: index + 1, total: points.at(-1).total + score });
     });
-    const { turn, total } = points.at(-1);
-    const bonus = player.id === game.wentOutId ? WENT_OUT_BONUS : 0;
-    if (bonus && turn < turnCount - 1) {
-      // Level until the last turn, so the bonus only shows there.
-      points.push({ turn: turnCount - 1, total });
-    }
-    if (turn < turnCount) {
-      points.push({ turn: turnCount, total: total + bonus });
-    } else {
-      points.at(-1).total += bonus;
+    if (player.id === game.wentOutId) {
+      points.at(-1).total += WENT_OUT_BONUS;
     }
     return { player, points };
   });
@@ -59,7 +50,7 @@ function typicalScores(games, count) {
   ));
 }
 
-// Returns the total an average player from earlier games would have after each turn, as points like in scoreSeries,
+// Returns the total an average player from earlier games would have after each round, as points like in scoreSeries,
 // or null without earlier turns. The turns are spread over this game's players, so games of all sizes can be compared.
 export function averagePoints(game, pastGames) {
   // A finished game is in past games itself. Games finished before the turns were saved have none.
@@ -71,19 +62,24 @@ export function averagePoints(game, pastGames) {
   }
   const playerCount = game.players.length;
   const typical = typicalScores(games, Math.ceil(game.turns.length / playerCount));
-  const points = [{ turn: 0, total: 0 }];
-  for (let turn = 1; turn <= game.turns.length; turn += 1) {
-    // Each turn by anyone is an equal part of the average player's own turn.
-    const score = typical[Math.ceil(turn / playerCount) - 1] / playerCount;
-    points.push({ turn, total: points.at(-1).total + score });
-  }
+  const points = [{ round: 0, total: 0 }];
+  let total = 0;
+  let turnCount = 0;
+  groupRounds(game.turns).forEach((turns, index) => {
+    turns.forEach(() => {
+      // Each turn by anyone is an equal part of the average player's own turn.
+      total += typical[Math.floor(turnCount / playerCount)] / playerCount;
+      turnCount += 1;
+    });
+    points.push({ round: index + 1, total });
+  });
   return points;
 }
 
 // The slope of the curve at each point. Limited by the slopes on both sides (Steffen's method), so the curve is
 // level where the total stops rising and never leaves the range between two points.
 function curveSlopes(points) {
-  const widths = points.slice(1).map(({ turn }, index) => turn - points[index].turn);
+  const widths = points.slice(1).map(({ round }, index) => round - points[index].round);
   const slopes = points.slice(1).map(({ total }, index) => (total - points[index].total) / widths[index]);
   if (slopes.length === 1) {
     return [slopes[0], slopes[0]];
@@ -108,12 +104,12 @@ export function smoothCurve(points) {
   const slopes = curveSlopes(points);
   return points.slice(1).map((end, index) => {
     const start = points[index];
-    // Controls a third of the way in make the turn advance evenly along the segment, which curveUntil relies on.
-    const third = (end.turn - start.turn) / 3;
+    // Controls a third of the way in make the round advance evenly along the segment, which curveUntil relies on.
+    const third = (end.round - start.round) / 3;
     return [
       start,
-      { turn: start.turn + third, total: start.total + slopes[index] * third },
-      { turn: end.turn - third, total: end.total - slopes[index + 1] * third },
+      { round: start.round + third, total: start.total + slopes[index] * third },
+      { round: end.round - third, total: end.total - slopes[index + 1] * third },
       end,
     ];
   });
@@ -121,16 +117,16 @@ export function smoothCurve(points) {
 
 function pointBetween(from, to, progress) {
   return {
-    turn: from.turn * (1 - progress) + to.turn * progress,
+    round: from.round * (1 - progress) + to.round * progress,
     total: from.total * (1 - progress) + to.total * progress,
   };
 }
 
-// Returns the curve up to a point in the game, which can be partway through a turn: 1.5 is halfway through turn 2.
-export function curveUntil(curve, turn) {
-  const index = curve.findIndex(([, , , end]) => end.turn >= turn);
+// Returns the curve up to a point in the game, which can be partway through a round: 1.5 is halfway through round 2.
+export function curveUntil(curve, round) {
+  const index = curve.findIndex(([, , , end]) => end.round >= round);
   const [start, control1, control2, end] = curve[index];
-  const progress = end.turn > start.turn ? (turn - start.turn) / (end.turn - start.turn) : 1;
+  const progress = end.round > start.round ? (round - start.round) / (end.round - start.round) : 1;
   // Splits the segment with De Casteljau's algorithm, so the part keeps the shape of the whole.
   const a = pointBetween(start, control1, progress);
   const b = pointBetween(control1, control2, progress);
@@ -142,7 +138,7 @@ export function curveUntil(curve, turn) {
 
 // Returns the curve partway (0 to 1) from how it was before the latest turn to how it is after it.
 export function curveBetween(before, after, progress) {
-  // A segment the latest turn added grows out of the old end.
+  // A segment for a new round grows out of the old end.
   const oldEnd = Array(4).fill(before.at(-1)[3]);
   return after.map((segment, index) => (
     segment.map((point, part) => pointBetween((before[index] ?? oldEnd)[part], point, progress))
