@@ -1,3 +1,4 @@
+import { loadGame } from './logic/game.js';
 import { startNavigation } from './ui/navigation.js';
 import { startPlay } from './ui/play.js';
 import { startPlayers } from './ui/players.js';
@@ -13,6 +14,10 @@ function browserStorage() {
 }
 
 const storage = browserStorage();
+// Resume an unfinished game, whichever view was open before.
+if (loadGame(storage)) {
+  history.replaceState(null, '', '#play');
+}
 startNavigation();
 startPlayers(storage);
 startSetup(storage);

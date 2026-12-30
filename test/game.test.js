@@ -1,6 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, loadGame, moveItem, playerCountProblem, saveGame } from '../js/logic/game.js';
+import {
+  createGame,
+  currentPlayer,
+  loadGame,
+  moveItem,
+  parseScore,
+  playerCountProblem,
+  playerTotal,
+  recordTurn,
+  saveGame,
+} from '../js/logic/game.js';
 
 function fakeStorage() {
   const items = new Map();
@@ -84,5 +94,59 @@ test('has no game without usable saved data', () => {
   for (const value of [null, 'text', [], { players: [] }]) {
     saveGame(storage, value);
     assert.equal(loadGame(storage), null);
+  }
+});
+
+test('records a turn for the current player and moves to the next', () => {
+  const { game } = createGame(somePlayers(3));
+  const next = recordTurn(game, 12);
+  assert.equal(next.turns.length, 1);
+  assert.equal(typeof next.turns[0].id, 'string');
+  assert.deepEqual(next.turns, [{ id: next.turns[0].id, playerId: 'id-0', score: 12 }]);
+  assert.equal(currentPlayer(next).id, 'id-1');
+  assert.deepEqual(game.turns, []);
+  assert.equal(currentPlayer(game).id, 'id-0');
+});
+
+test('wraps around to the first player and adds up totals from the turns', () => {
+  let { game } = createGame(somePlayers(3));
+  for (const score of [1, 2, 3, 10]) {
+    game = recordTurn(game, score);
+  }
+  assert.deepEqual(game.turns.map(({ playerId }) => playerId), ['id-0', 'id-1', 'id-2', 'id-0']);
+  assert.equal(new Set(game.turns.map(({ id }) => id)).size, 4);
+  assert.equal(currentPlayer(game).id, 'id-1');
+  assert.deepEqual(game.players.map(({ id }) => playerTotal(game, id)), [11, 2, 3]);
+});
+
+test('a player without turns has a total of 0', () => {
+  const { game } = createGame(somePlayers(2));
+  assert.equal(playerTotal(game, 'id-0'), 0);
+});
+
+test('resumes a saved game where it stopped', () => {
+  const storage = fakeStorage();
+  let { game } = createGame(somePlayers(2));
+  game = recordTurn(recordTurn(recordTurn(game, 5), 6), 7);
+  saveGame(storage, game);
+  const resumed = loadGame(storage);
+  assert.equal(currentPlayer(resumed).id, 'id-1');
+  assert.equal(playerTotal(resumed, 'id-0'), 12);
+  const next = recordTurn(resumed, 8);
+  assert.equal(playerTotal(next, 'id-1'), 14);
+  assert.equal(currentPlayer(next).id, 'id-0');
+});
+
+test('accepts whole number scores from 1 up', () => {
+  for (const [text, score] of [['1', 1], ['16', 16], [' 24 ', 24], ['100', 100]]) {
+    assert.deepEqual(parseScore(text), { score });
+  }
+});
+
+test('rejects any other score with a message', () => {
+  for (const text of ['', ' ', '0', '-3', '+3', '1.5', '1,5', '1e2', '0x10', '1 2', 'abc', '9'.repeat(20)]) {
+    const result = parseScore(text);
+    assert.equal(result.score, undefined, text);
+    assert.match(result.error, /whole number, 1 or higher/);
   }
 });

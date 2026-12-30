@@ -211,6 +211,93 @@ a.button-primary {
   margin-top: 1.5rem;
 }
 
+.play-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  white-space: nowrap;
+}
+
+.play-turn {
+  display: flex;
+  min-width: 0;
+}
+
+.play-turn-name,
+.scoreboard-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.scoreboard {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.scoreboard-player {
+  display: grid;
+  justify-items: center;
+  padding: 0.25rem;
+  border: 2px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+  line-height: 1.3;
+}
+
+.scoreboard-player[aria-current="true"] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.scoreboard-name {
+  max-width: 100%;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.scoreboard-total {
+  max-width: 100%;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.score-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.score-button {
+  padding: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.score-button:active {
+  background: var(--color-accent);
+  color: var(--color-surface);
+}
+
+.custom-score {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.custom-score input {
+  flex: 1;
+  min-width: 0;
+}
+
 .notice {
   padding: var(--space);
   border: 1px solid var(--color-border);
@@ -229,6 +316,10 @@ a.button-primary {
 
 .player-form input[type="text"] {
   width: 100%;
+}
+
+.player-form input[type="text"],
+.custom-score input {
   padding: 0 0.75rem;
   border: 1px solid var(--color-muted);
   border-radius: 0.5rem;
@@ -236,7 +327,8 @@ a.button-primary {
   color: inherit;
 }
 
-.player-form input[aria-invalid="true"] {
+.player-form input[aria-invalid="true"],
+.custom-score input[aria-invalid="true"] {
   border-color: var(--color-error);
 }
 

@@ -1,3 +1,4 @@
+import { createId } from './id.js';
 import { load, save } from './storage.js';
 
 const KEY = 'unfinished-game';
@@ -41,6 +42,36 @@ export function createGame(players, startedAt = new Date()) {
       currentPlayerId: players[0].id,
     },
   };
+}
+
+// Reads a typed score. Returns { score }, or { error } to show the user.
+export function parseScore(text) {
+  const trimmed = text.trim();
+  const score = Number(trimmed);
+  if (!/^\d+$/.test(trimmed) || score < 1 || !Number.isSafeInteger(score)) {
+    return { error: 'Enter a whole number, 1 or higher.' };
+  }
+  return { score };
+}
+
+// Returns the game with a turn added for the current player and the next player up.
+export function recordTurn(game, score) {
+  const index = game.players.findIndex(({ id }) => id === game.currentPlayerId);
+  return {
+    ...game,
+    turns: [...game.turns, { id: createId(), playerId: game.currentPlayerId, score }],
+    currentPlayerId: game.players[(index + 1) % game.players.length].id,
+  };
+}
+
+export function playerTotal(game, playerId) {
+  return game.turns
+    .filter((turn) => turn.playerId === playerId)
+    .reduce((total, { score }) => total + score, 0);
+}
+
+export function currentPlayer(game) {
+  return game.players.find(({ id }) => id === game.currentPlayerId);
 }
 
 // Returns null when there is no usable unfinished game.

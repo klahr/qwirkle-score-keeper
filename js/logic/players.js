@@ -1,3 +1,4 @@
+import { createId } from './id.js';
 import { load, save } from './storage.js';
 
 const KEY = 'players';
@@ -71,10 +72,4 @@ export function defaultLook(players) {
 function leastUsed(palette, used) {
   const counts = palette.map(({ value }) => used.filter((item) => item === value).length);
   return palette[counts.indexOf(Math.min(...counts))].value;
-}
-
-// crypto.randomUUID is missing when a phone opens the page over plain http.
-function createId() {
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }

@@ -60,9 +60,19 @@
       </form>
     </section>
     <section data-view="play" aria-labelledby="play-heading" hidden>
-      <h1 id="play-heading">Play</h1>
+      <h1 id="play-heading" class="play-heading">Play</h1>
       <p id="play-empty" class="placeholder">No game in progress. <a href="#setup">Set up a game</a></p>
-      <ol id="play-players" class="player-list" hidden></ol>
+      <div id="play-game" hidden>
+        <ol id="play-players" class="scoreboard" aria-label="Total scores"></ol>
+        <div id="play-scores" class="score-grid" role="group" aria-label="Score for this turn"></div>
+        <form id="play-custom" class="custom-score" autocomplete="off" novalidate>
+          <label for="play-custom-score">Other score</label>
+          <input id="play-custom-score" name="score" type="text" inputmode="numeric" enterkeyhint="done" aria-describedby="play-error">
+          <button type="submit" class="button-primary">Add</button>
+        </form>
+        <p id="play-error" class="error" role="alert" hidden></p>
+        <p id="play-status" class="status" role="status"></p>
+      </div>
     </section>
     <section data-view="past-games" aria-labelledby="past-games-heading" hidden>
       <h1 id="past-games-heading">Past games</h1>
