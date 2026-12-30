@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { load, save } from '../js/logic/storage.js';
+import { load, remove, save } from '../js/logic/storage.js';
 
 function fakeStorage() {
   const items = new Map();
@@ -8,6 +8,7 @@ function fakeStorage() {
     items,
     getItem: (key) => items.get(key) ?? null,
     setItem: (key, value) => items.set(key, String(value)),
+    removeItem: (key) => items.delete(key),
   };
 }
 
@@ -46,11 +47,19 @@ test('stores keys under the app prefix', () => {
   assert.deepEqual([...storage.items.keys()], ['qwirkle-score-keeper:players']);
 });
 
+test('removes what was saved', () => {
+  const storage = fakeStorage();
+  save(storage, 'players', []);
+  assert.equal(remove(storage, 'players'), true);
+  assert.equal(storage.items.size, 0);
+});
+
 test('handles storage that throws', () => {
   const fail = () => {
     throw new Error('unavailable');
   };
-  const storage = { getItem: fail, setItem: fail };
+  const storage = { getItem: fail, setItem: fail, removeItem: fail };
   assert.equal(load(storage, 'players', 'default'), 'default');
   assert.equal(save(storage, 'players', []), false);
+  assert.equal(remove(storage, 'players'), false);
 });

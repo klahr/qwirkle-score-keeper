@@ -11,6 +11,16 @@ export function load(storage, key, defaultValue) {
   }
 }
 
+// Returns false when the data couldn't be removed.
+export function remove(storage, key) {
+  try {
+    storage.removeItem(PREFIX + key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 // Returns false when the data couldn't be saved, for example when storage is full.
 export function save(storage, key, value) {
   try {

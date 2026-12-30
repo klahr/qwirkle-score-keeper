@@ -9,7 +9,9 @@ import {
   saveGame,
   setCurrentPlayer,
 } from '../logic/game.js';
+import { loadPastGames } from '../logic/past-games.js';
 import { SAVE_ERROR, element, playerBadge } from './elements.js';
+import { closeEndDialog, showResult, startEndGame } from './end-game.js';
 import { renderGraph } from './graph.js';
 
 const GRID_SCORES = Array.from({ length: 15 }, (_, index) => index + 1);
@@ -108,9 +110,12 @@ export function startPlay(storage) {
 
   function render() {
     const game = loadGame(storage);
-    empty.hidden = Boolean(game);
+    // The latest result stays here until a new game starts, also after a reload.
+    const finished = game ? undefined : loadPastGames(storage).at(-1);
+    showResult(finished);
+    empty.hidden = Boolean(game || finished);
     gameSection.hidden = !game;
-    heading.replaceChildren(...(game ? turnHeading(currentPlayer(game)) : ['Play']));
+    heading.replaceChildren(...(game ? turnHeading(currentPlayer(game)) : [finished ? 'Final result' : 'Play']));
     // The buttons are replaced, so keep the keyboard focus on the same player.
     const focused = [...scoreboard.children].findIndex((item) => item.contains(document.activeElement));
     scoreboard.replaceChildren(...(game?.players ?? []).map((player) => scoreboardItem(game, player, choosePlayer)));
@@ -128,6 +133,7 @@ export function startPlay(storage) {
 
   function open() {
     turnDialog.close();
+    closeEndDialog();
     scoreInput.value = '';
     showScoreError('');
     status.textContent = '';
@@ -260,8 +266,17 @@ export function startPlay(storage) {
   turnForm.addEventListener('submit', saveTurn);
   turnInput.addEventListener('input', () => showTurnError(''));
   document.getElementById('turn-cancel').addEventListener('click', () => turnDialog.close());
+  startEndGame(storage, () => {
+    open();
+    // The result replaces the game, so start reading from its top.
+    heading.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  });
   window.addEventListener('hashchange', open);
   // Another tab changed the game.
-  window.addEventListener('storage', render);
+  window.addEventListener('storage', () => {
+    closeEndDialog();
+    render();
+  });
   open();
 }

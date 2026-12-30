@@ -1,10 +1,12 @@
 import { createId } from './id.js';
-import { load, save } from './storage.js';
+import { loadPastGames, savePastGames } from './past-games.js';
+import { load, remove, save } from './storage.js';
 
 const KEY = 'unfinished-game';
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 4;
+export const WENT_OUT_BONUS = 6;
 
 // Why a game can't start with this many players, or an empty string when it can.
 export function playerCountProblem(count) {
@@ -94,10 +96,51 @@ export function currentPlayer(game) {
   return game.players.find(({ id }) => id === game.currentPlayerId);
 }
 
+// The player of the most recent turn with a score above 0, or null when nobody has scored.
+export function lastScorerId(game) {
+  return game.turns.findLast(({ score }) => score > 0)?.playerId ?? null;
+}
+
+// Returns the finished game to keep: final scores with the bonus, and everyone with the highest score as winners.
+export function finalResult(game, wentOutId, finishedAt = new Date()) {
+  const players = game.players.map((player) => ({
+    ...player,
+    score: playerTotal(game, player.id) + (player.id === wentOutId ? WENT_OUT_BONUS : 0),
+  }));
+  const highest = Math.max(...players.map(({ score }) => score));
+  return {
+    startedAt: game.startedAt,
+    finishedAt: finishedAt.toISOString(),
+    players,
+    wentOutId,
+    winnerIds: players.filter(({ score }) => score === highest).map(({ id }) => id),
+  };
+}
+
+// Moves the unfinished game to past games. Does nothing when it was already moved.
+// Returns false when it couldn't be saved; the game then stays unfinished.
+export function finishGame(storage, wentOutId, finishedAt = new Date()) {
+  const game = loadGame(storage);
+  if (!game) {
+    return true;
+  }
+  const pastGames = [...loadPastGames(storage), finalResult(game, wentOutId, finishedAt)];
+  if (!savePastGames(storage, pastGames)) {
+    return false;
+  }
+  // If this is interrupted or fails, loadGame still sees that the game is finished.
+  remove(storage, KEY);
+  return true;
+}
+
 // Returns null when there is no usable unfinished game.
 export function loadGame(storage) {
   const game = load(storage, KEY, null);
-  return Array.isArray(game?.players) && Array.isArray(game.turns) ? game : null;
+  if (!Array.isArray(game?.players) || !Array.isArray(game.turns)) {
+    return null;
+  }
+  // The start time identifies a game: one that is in past games is already finished.
+  return loadPastGames(storage).some(({ startedAt }) => startedAt === game.startedAt) ? null : game;
 }
 
 export function saveGame(storage, game) {

@@ -11,7 +11,7 @@ Players of a Qwirkle game who want to record each turn's score and follow how th
 - **Swap / pass:** a "Swap / pass" button records 0 for the turn and moves to the next player.
 - **Turn order:** advances automatically after each turn; tap to override whose turn it is.
 - **History:** the list of turns is shown at the bottom of the play view. Any turn can be edited or deleted.
-- **End of game:** tap "End game" and pick who went out, with the last scorer preselected. That player gets 6 bonus points automatically.
+- **End of game:** tap "End game" and pick who went out, with the last scorer preselected. That player gets 6 bonus points automatically. The final result ranks the players; those tied for the highest score share the win. It stays in the play view until a new game starts.
 - **Past games:** a list of finished games with date, players, scores and winner.
 - **Graph:** shows each player's score progression during the game.
 - **Animation:** animate the game where possible.
@@ -19,7 +19,7 @@ Players of a Qwirkle game who want to record each turn's score and follow how th
 ## Data & storage
 Data is saved in the browser's local storage, with no server.
 - Saved players.
-- Past games: date, players, scores and winner.
+- Past games: date, players, scores, who went out and winner or winners.
 - The unfinished game, which resumes automatically after a reload or a locked phone.
 
 ## Platform & stack

@@ -129,6 +129,7 @@ a.button-primary {
 }
 
 #players-heading:focus,
+#play-heading:focus,
 #history-heading:focus {
   outline: none;
 }
@@ -336,6 +337,33 @@ a.button-primary {
   color: var(--color-surface);
 }
 
+.end-button {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.result-winner {
+  margin: 0 0 var(--space);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.result-score {
+  flex: none;
+  max-width: 50%;
+  font-size: 1.5rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+a.result-new-game {
+  justify-content: center;
+  width: 100%;
+  margin-top: var(--space);
+}
+
 .play-subheading {
   margin-top: 1rem;
 }
@@ -484,7 +512,7 @@ a.button-primary {
   overflow-wrap: anywhere;
 }
 
-.turn-dialog input {
+.turn-dialog input[type="text"] {
   width: 100%;
 }
 
@@ -517,7 +545,7 @@ a.button-primary {
 
 .player-form input[type="text"],
 .custom-score input,
-.turn-dialog input {
+.turn-dialog input[type="text"] {
   padding: 0 0.75rem;
   border: 1px solid var(--color-muted);
   border-radius: 0.5rem;

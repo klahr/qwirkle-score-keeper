@@ -60,7 +60,7 @@
       </form>
     </section>
     <section data-view="play" aria-labelledby="play-heading" hidden>
-      <h1 id="play-heading" class="play-heading">Play</h1>
+      <h1 id="play-heading" class="play-heading" tabindex="-1">Play</h1>
       <p id="play-empty" class="placeholder">No game in progress. <a href="#setup">Set up a game</a></p>
       <div id="play-game" hidden>
         <ol id="play-players" class="scoreboard" aria-label="Players and total scores"></ol>
@@ -74,6 +74,7 @@
         <p id="play-error" class="error" role="alert" hidden></p>
         <button id="play-swap" type="button" class="swap-button">Swap / pass</button>
         <p id="play-status" class="status" role="status"></p>
+        <button id="play-end" type="button" class="button-secondary end-button">End game</button>
         <h2 class="play-subheading">Score graph</h2>
         <p id="graph-empty" class="placeholder">The graph starts with the first turn.</p>
         <div id="graph" class="graph" role="img" hidden></div>
@@ -81,6 +82,23 @@
         <p id="history-empty" class="placeholder">No turns yet.</p>
         <ol id="history-list" class="player-list" aria-labelledby="history-heading" reversed></ol>
       </div>
+      <div id="play-result" hidden>
+        <p id="result-winner" class="result-winner"></p>
+        <ol id="result-ranking" class="player-list" aria-label="Final scores"></ol>
+        <a id="result-new-game" href="#setup" class="button-primary result-new-game">Set up a new game</a>
+      </div>
+      <dialog id="end-dialog" class="turn-dialog" aria-labelledby="end-dialog-heading">
+        <form id="end-form" autocomplete="off" novalidate>
+          <h2 id="end-dialog-heading">Who went out?</h2>
+          <p class="notice-text">They get 6 bonus points.</p>
+          <div id="end-choices" role="radiogroup" aria-labelledby="end-dialog-heading"></div>
+          <p id="end-error" class="error" role="alert" hidden></p>
+          <div class="turn-dialog-buttons">
+            <button id="end-cancel" type="button" class="button-secondary">Keep playing</button>
+            <button type="submit" class="button-primary">End game</button>
+          </div>
+        </form>
+      </dialog>
       <dialog id="turn-dialog" class="turn-dialog" aria-labelledby="turn-dialog-heading">
         <form id="turn-form" autocomplete="off" novalidate>
           <h2 id="turn-dialog-heading"></h2>

@@ -5,6 +5,9 @@ import {
   currentPlayer,
   deleteTurn,
   editTurn,
+  finalResult,
+  finishGame,
+  lastScorerId,
   loadGame,
   moveItem,
   parseScore,
@@ -14,6 +17,7 @@ import {
   saveGame,
   setCurrentPlayer,
 } from '../js/logic/game.js';
+import { loadPastGames } from '../js/logic/past-games.js';
 
 function fakeStorage() {
   const items = new Map();
@@ -21,6 +25,7 @@ function fakeStorage() {
     items,
     getItem: (key) => items.get(key) ?? null,
     setItem: (key, value) => items.set(key, String(value)),
+    removeItem: (key) => items.delete(key),
   };
 }
 
@@ -267,4 +272,82 @@ test('rejects any other score with a message', () => {
     assert.equal(result.score, undefined, text);
     assert.match(result.error, /whole number, 1 or higher/);
   }
+});
+
+// Records these scores in turn order.
+function gameWithScores(count, scores) {
+  return scores.reduce(recordTurn, createGame(somePlayers(count), new Date('2026-12-30T18:00:00Z')).game);
+}
+
+test('finds the last player with a score above 0', () => {
+  assert.equal(lastScorerId(gameWithScores(3, [5, 8, 0, 0])), 'id-1');
+  assert.equal(lastScorerId(gameWithScores(3, [5, 8, 0, 2])), 'id-0');
+});
+
+test('finds no last scorer when nobody has scored', () => {
+  assert.equal(lastScorerId(gameWithScores(2, [])), null);
+  assert.equal(lastScorerId(gameWithScores(2, [0, 0])), null);
+});
+
+test('gives 6 bonus points to the player who went out, which can decide the winner', () => {
+  const [a, b] = somePlayers(2);
+  assert.deepEqual(finalResult(gameWithScores(2, [10, 5]), 'id-1', new Date('2026-12-30T19:00:00Z')), {
+    startedAt: '2026-12-30T18:00:00.000Z',
+    finishedAt: '2026-12-30T19:00:00.000Z',
+    players: [{ ...a, score: 10 }, { ...b, score: 11 }],
+    wentOutId: 'id-1',
+    winnerIds: ['id-1'],
+  });
+});
+
+test('players tied for the highest score share the win', () => {
+  assert.deepEqual(finalResult(gameWithScores(3, [10, 4, 3]), 'id-1').winnerIds, ['id-0', 'id-1']);
+});
+
+test('finishing moves the game to past games, after the earlier ones', () => {
+  const storage = fakeStorage();
+  const first = gameWithScores(2, [3]);
+  const second = { ...gameWithScores(2, [4]), startedAt: '2026-12-30T20:00:00.000Z' };
+  const at = new Date('2026-12-30T21:00:00Z');
+  for (const game of [first, second]) {
+    saveGame(storage, game);
+    assert.equal(finishGame(storage, 'id-0', at), true);
+    assert.equal(loadGame(storage), null);
+  }
+  assert.deepEqual(loadPastGames(storage), [finalResult(first, 'id-0', at), finalResult(second, 'id-0', at)]);
+  assert.equal(storage.items.size, 1);
+});
+
+test('finishing twice saves the game once', () => {
+  const storage = fakeStorage();
+  saveGame(storage, gameWithScores(2, [3]));
+  finishGame(storage, 'id-0');
+  assert.equal(finishGame(storage, 'id-1'), true);
+  assert.deepEqual(loadPastGames(storage).map(({ wentOutId }) => wentOutId), ['id-0']);
+});
+
+test('a game that was saved but not cleared counts as finished', () => {
+  const storage = fakeStorage();
+  storage.removeItem = () => {
+    throw new Error('interrupted');
+  };
+  saveGame(storage, gameWithScores(2, [3]));
+  assert.equal(finishGame(storage, 'id-0'), true);
+  assert.equal(loadGame(storage), null);
+  finishGame(storage, 'id-0');
+  assert.equal(loadPastGames(storage).length, 1);
+  const next = { ...gameWithScores(2, []), startedAt: '2026-12-30T20:00:00.000Z' };
+  saveGame(storage, next);
+  assert.deepEqual(loadGame(storage), next);
+});
+
+test('keeps the unfinished game when it cannot be saved to past games', () => {
+  const storage = fakeStorage();
+  const game = gameWithScores(2, [3]);
+  saveGame(storage, game);
+  storage.setItem = () => {
+    throw new Error('full');
+  };
+  assert.equal(finishGame(storage, 'id-0'), false);
+  assert.deepEqual(loadGame(storage), game);
 });
