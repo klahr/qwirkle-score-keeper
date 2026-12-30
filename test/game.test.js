@@ -7,6 +7,7 @@ import {
   editTurn,
   finalResult,
   finishGame,
+  groupRounds,
   lastScorerId,
   loadGame,
   moveItem,
@@ -351,4 +352,25 @@ test('keeps the unfinished game when it cannot be saved to past games', () => {
   };
   assert.equal(finishGame(storage, 'id-0'), false);
   assert.deepEqual(loadGame(storage), game);
+});
+
+function roundPlayers(game) {
+  return groupRounds(game.turns).map((round) => round.map(({ playerId }) => playerId));
+}
+
+test('groups the turns in rounds, with the latest one possibly incomplete', () => {
+  const { game } = createGame(somePlayers(3));
+  assert.deepEqual(groupRounds(game.turns), []);
+  const played = [5, 0, 3, 4].reduce(recordTurn, game);
+  assert.deepEqual(groupRounds(played.turns), [played.turns.slice(0, 3), played.turns.slice(3)]);
+});
+
+test('a round holds each player once when the turn order is overridden', () => {
+  const { game } = createGame(somePlayers(3));
+  const otherStart = [1, 2, 3, 4].reduce(recordTurn, setCurrentPlayer(game, 'id-2'));
+  assert.deepEqual(roundPlayers(otherStart), [['id-2', 'id-0', 'id-1'], ['id-2']]);
+  const skipped = [2, 3].reduce(recordTurn, setCurrentPlayer(recordTurn(game, 1), 'id-2'));
+  assert.deepEqual(roundPlayers(skipped), [['id-0', 'id-2'], ['id-0']]);
+  const again = recordTurn(setCurrentPlayer(recordTurn(game, 1), 'id-0'), 2);
+  assert.deepEqual(roundPlayers(again), [['id-0'], ['id-0']]);
 });

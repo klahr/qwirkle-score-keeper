@@ -2,6 +2,7 @@ import {
   currentPlayer,
   deleteTurn,
   editTurn,
+  groupRounds,
   loadGame,
   parseScore,
   playerTotal,
@@ -87,8 +88,21 @@ function turnItem(game, turn, onEdit, onDelete) {
     button.addEventListener('click', () => action(turn.id));
     return button;
   });
-  item.dataset.turnId = turn.id;
+  item.dataset.itemId = turn.id;
   item.append(playerBadge(player), text, ...buttons);
+  return item;
+}
+
+// The latest turn comes first, like the latest round in the list.
+function roundItem(game, turns, number, onEdit, onDelete) {
+  const item = element('li', '');
+  const title = element('h3', 'round-heading', `Round ${number}`);
+  const list = element('ol', 'round-turns');
+  title.id = `round-${number}`;
+  title.dataset.itemId = title.id;
+  list.setAttribute('aria-labelledby', title.id);
+  list.append(...turns.map((turn) => turnItem(game, turn, onEdit, onDelete)).reverse());
+  item.append(title, list);
   return item;
 }
 
@@ -129,7 +143,7 @@ export function startPlay(storage) {
     for (const turn of game.turns) {
       const old = previous.turns.find(({ id }) => id === turn.id);
       if (old && old.score !== turn.score) {
-        pop(historyList.querySelector(`[data-turn-id="${turn.id}"] .turn-score`), 1.3);
+        pop(historyList.querySelector(`[data-item-id="${turn.id}"] .turn-score`), 1.3);
       }
     }
   }
@@ -157,7 +171,9 @@ export function startPlay(storage) {
     }
     historyEmpty.hidden = turns.length > 0;
     historyList.hidden = turns.length === 0;
-    historyList.replaceChildren(...turns.map((turn) => turnItem(game, turn, openTurn, removeTurn)).reverse());
+    historyList.replaceChildren(...groupRounds(turns)
+      .map((round, index) => roundItem(game, round, index + 1, openTurn, removeTurn))
+      .reverse());
     if (animated) {
       animateItems(gameSection, historyList, oldItems);
       animateChange(previous, game, source);
@@ -259,7 +275,7 @@ export function startPlay(storage) {
     turnDialog.close();
     render({ previous: game });
     // The list was replaced, so put the keyboard focus back on the edited turn.
-    historyList.querySelector(`[data-turn-id="${editedTurnId}"] button`)?.focus({ preventScroll: true });
+    historyList.querySelector(`[data-item-id="${editedTurnId}"] button`)?.focus({ preventScroll: true });
   }
 
   function removeTurn(turnId) {

@@ -711,6 +711,26 @@ a.result-link {
   text-align: center;
 }
 
+.round-heading {
+  margin: 0;
+  padding: 0.375rem 0.75rem;
+  background: var(--color-subtle);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.round-turns {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.round-turns > li + li {
+  border-top: 1px solid var(--color-border);
+}
+
 /* Tighter than other lists, so the name keeps room beside two buttons. */
 .turn {
   gap: 0.5rem;

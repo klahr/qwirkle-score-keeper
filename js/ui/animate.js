@@ -69,12 +69,12 @@ export function flyScore(container, points, source, target) {
   return FLY_MS * 0.7;
 }
 
-// Remembers where the list's items are, before they are redrawn. Items are matched by data-turn-id.
+// Remembers where the list's items are, before they are redrawn. Items can be nested and are matched by data-item-id.
 export function itemPositions(list) {
   const listTop = list.getBoundingClientRect().top;
-  return new Map([...list.children].map((item) => {
+  return new Map([...list.querySelectorAll('[data-item-id]')].map((item) => {
     const { top, left, width } = item.getBoundingClientRect();
-    return [item.dataset.turnId, { item, top, left, width, offset: top - listTop }];
+    return [item.dataset.itemId, { item, top, left, width, offset: top - listTop }];
   }));
 }
 
@@ -82,10 +82,10 @@ export function itemPositions(list) {
 export function animateItems(container, list, before) {
   const listTop = list.getBoundingClientRect().top;
   const removed = new Map(before);
-  const items = [...list.children].map((item) => ({ item, rect: item.getBoundingClientRect() }));
+  const items = [...list.querySelectorAll('[data-item-id]')].map((item) => ({ item, rect: item.getBoundingClientRect() }));
   for (const { item, rect } of items) {
-    const old = before.get(item.dataset.turnId);
-    removed.delete(item.dataset.turnId);
+    const old = before.get(item.dataset.itemId);
+    removed.delete(item.dataset.itemId);
     if (rect.top > window.innerHeight || rect.bottom < 0) {
       continue;
     }

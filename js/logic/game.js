@@ -96,6 +96,21 @@ export function currentPlayer(game) {
   return game.players.find(({ id }) => id === game.currentPlayerId);
 }
 
+// Splits the turns into rounds, in the order they were played. A new round starts when a player who already
+// had a turn in the round plays again, so it also works when someone else starts or is skipped.
+export function groupRounds(turns) {
+  const rounds = [];
+  for (const turn of turns) {
+    const round = rounds.at(-1);
+    if (!round || round.some(({ playerId }) => playerId === turn.playerId)) {
+      rounds.push([turn]);
+    } else {
+      round.push(turn);
+    }
+  }
+  return rounds;
+}
+
 // The player of the most recent turn with a score above 0, or null when nobody has scored.
 export function lastScorerId(game) {
   return game.turns.findLast(({ score }) => score > 0)?.playerId ?? null;
