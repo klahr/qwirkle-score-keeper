@@ -114,6 +114,20 @@ main {
   outline-offset: 2px;
 }
 
+a.button-primary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-size);
+  text-decoration: none;
+}
+
+.button-primary:disabled,
+.button-secondary:disabled {
+  border-color: var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-muted);
+}
+
 #players-heading:focus {
   outline: none;
 }
@@ -151,6 +165,61 @@ main {
   min-width: 0;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+.player-choice input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--color-accent);
+}
+
+.player-choice:has(input:checked) {
+  border-color: var(--color-accent);
+}
+
+.player-position {
+  flex: none;
+  color: var(--color-muted);
+}
+
+.move-buttons {
+  display: flex;
+  flex: none;
+  gap: 0.5rem;
+}
+
+.move-button {
+  width: var(--touch-size);
+  padding: 0;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.move-button:disabled {
+  opacity: 0.4;
+}
+
+.setup-order {
+  margin-top: 2rem;
+}
+
+.setup-start {
+  width: 100%;
+  margin-top: 1.5rem;
+}
+
+.notice {
+  padding: var(--space);
+  border: 1px solid var(--color-border);
+  border-radius: 0.75rem;
+  background: var(--color-surface);
+}
+
+.notice-text {
+  margin: 0 0 var(--space);
 }
 
 .player-form {

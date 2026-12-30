@@ -1,5 +1,7 @@
 import { startNavigation } from './ui/navigation.js';
+import { startPlay } from './ui/play.js';
 import { startPlayers } from './ui/players.js';
+import { startSetup } from './ui/setup.js';
 
 // Browsers that block site data throw on access; the storage module copes with null.
 function browserStorage() {
@@ -10,5 +12,8 @@ function browserStorage() {
   }
 }
 
+const storage = browserStorage();
 startNavigation();
-startPlayers(browserStorage());
+startPlayers(storage);
+startSetup(storage);
+startPlay(storage);

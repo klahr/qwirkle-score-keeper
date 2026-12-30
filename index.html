@@ -38,11 +38,31 @@
     </section>
     <section data-view="setup" aria-labelledby="setup-heading" hidden>
       <h1 id="setup-heading">Game setup</h1>
-      <p class="placeholder">Choose who is playing and the turn order here.</p>
+      <div id="setup-unfinished" class="notice" hidden>
+        <h2>A game is already in progress</h2>
+        <p id="setup-unfinished-players" class="notice-text"></p>
+        <a href="#play" class="button-primary">Back to the game</a>
+      </div>
+      <div id="setup-too-few" class="notice" hidden>
+        <p class="notice-text">Qwirkle needs at least 2 players. Save the players first, then come back here.</p>
+        <a href="#players" class="button-primary">Add players</a>
+      </div>
+      <form id="setup-form" hidden>
+        <h2 id="setup-choices-heading">Who is playing?</h2>
+        <ul id="setup-choices" class="player-list" aria-labelledby="setup-choices-heading"></ul>
+        <div id="setup-order-section" class="setup-order" hidden>
+          <h2 id="setup-order-heading">Turn order</h2>
+          <ol id="setup-order" class="player-list" aria-labelledby="setup-order-heading"></ol>
+        </div>
+        <button id="setup-start" type="submit" class="button-primary setup-start" aria-describedby="setup-problem">Start game</button>
+        <p id="setup-problem" class="status" role="status"></p>
+        <p id="setup-error" class="error" role="alert" hidden></p>
+      </form>
     </section>
     <section data-view="play" aria-labelledby="play-heading" hidden>
       <h1 id="play-heading">Play</h1>
-      <p class="placeholder">The current game will appear here.</p>
+      <p id="play-empty" class="placeholder">No game in progress. <a href="#setup">Set up a game</a></p>
+      <ol id="play-players" class="player-list" hidden></ol>
     </section>
     <section data-view="past-games" aria-labelledby="past-games-heading" hidden>
       <h1 id="past-games-heading">Past games</h1>

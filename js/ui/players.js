@@ -7,8 +7,7 @@ import {
   removePlayer,
   savePlayers,
 } from '../logic/players.js';
-
-const SAVE_ERROR = "The change couldn't be saved. Check that the browser allows this page to store data.";
+import { SAVE_ERROR, element, playerBadge } from './elements.js';
 
 const heading = document.getElementById('players-heading');
 const list = document.getElementById('player-list');
@@ -17,13 +16,6 @@ const form = document.getElementById('player-form');
 const nameInput = form.elements.name;
 const nameError = document.getElementById('player-name-error');
 const status = document.getElementById('player-status');
-
-function element(tag, className, text = '') {
-  const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = text;
-  return node;
-}
 
 function paletteOption(group, { name, value }) {
   const label = element('label', 'palette-option');
@@ -42,14 +34,11 @@ function paletteOption(group, { name, value }) {
 
 function playerItem(player, onRemove) {
   const item = element('li', 'player');
-  const badge = element('span', 'player-badge', player.emoji);
-  badge.style.backgroundColor = player.color;
-  badge.setAttribute('aria-hidden', 'true');
   const button = element('button', 'button-secondary', 'Remove');
   button.type = 'button';
   button.setAttribute('aria-label', `Remove ${player.name}`);
   button.addEventListener('click', () => onRemove(player));
-  item.append(badge, element('span', 'player-name', player.name), button);
+  item.append(playerBadge(player), element('span', 'player-name', player.name), button);
   return item;
 }
 
