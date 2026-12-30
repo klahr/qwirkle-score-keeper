@@ -913,6 +913,11 @@ a.result-link {
   font-size: 0.875rem;
 }
 
+/* Long file names have no spaces to break at. */
+.error-details {
+  overflow-wrap: anywhere;
+}
+
 .status {
   min-height: 1.5em;
   margin: 0.5rem 0 0;

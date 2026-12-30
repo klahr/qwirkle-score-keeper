@@ -8,37 +8,58 @@
   <meta name="theme-color" content="#ffffff">
   <link rel="stylesheet" href="css/styles.css">
   <script>
-    // After an update the browser may mix new files with old ones from its cache, which can stop the page from
-    // starting. Then fetch every file again and reload. The server can also send old files for a moment after an
-    // update, so try a few times. Inline, so it always matches this page.
+    // After an update the browser may mix new files with old ones from its cache, or a cached page may point to files
+    // that are no longer published. Either can stop the page from starting. Then fetch every file again, this page
+    // too, and reload. The server can also send old files for a moment after an update, so try a few times. Inline,
+    // so it always matches this page.
     (() => {
       const KEY = 'qwirkle-score-keeper:refreshes';
       // How long to wait before each try.
       const DELAYS_MS = [0, 2000, 5000];
+      const MAX_DETAILS = 3;
+      const page = location.href.split('#')[0];
+      const folder = new URL('.', page).href;
+      const errors = [];
       const started = () => 'started' in document.documentElement.dataset;
-      let failed = false;
+      const shortName = (url) => url.split('#')[0].replace(folder, '') || 'index.html';
+      // Leaves out files that browser extensions add to the page.
+      const ownFiles = () => performance.getEntriesByType('resource').filter(({ name }) => name.startsWith(folder));
 
       async function recover() {
-        if (failed || started()) {
-          return;
-        }
-        failed = true;
         try {
           const tries = Number(sessionStorage.getItem(KEY));
           if (tries < DELAYS_MS.length) {
             sessionStorage.setItem(KEY, tries + 1);
             await new Promise((resolve) => setTimeout(resolve, DELAYS_MS[tries]));
-            const files = performance.getEntriesByType('resource').map(({ name }) => name);
-            const urls = new Set([location.href.split('#')[0], ...files]);
+            const urls = new Set([page, ...ownFiles().map(({ name }) => name)]);
             await Promise.all([...urls].map((url) => fetch(url, { cache: 'reload' })));
-            location.reload();
-            return;
+            if (!started()) {
+              location.reload();
+              return;
+            }
           }
         } catch {
           // Offline or site data is blocked, so tell the user instead.
         }
         // Otherwise reloading the page would only open the same files from the cache again.
         forgetTries();
+        if (!started()) {
+          showError();
+        }
+      }
+
+      function showError() {
+        // The error for a missing module only names main.js, so list the files the server refused too.
+        const refused = ownFiles()
+          .filter(({ responseStatus }) => responseStatus >= 400)
+          .map(({ name, responseStatus }) => `${shortName(name)}: HTTP ${responseStatus}`);
+        // The latest errors, because the page's own code runs after other scripts.
+        const details = [...new Set([...errors.slice(-MAX_DETAILS), ...refused.slice(0, MAX_DETAILS)])];
+        if (details.length > 0) {
+          const element = document.getElementById('start-error-details');
+          element.textContent = `Technical details: ${details.join('; ')}`;
+          element.hidden = false;
+        }
         document.getElementById('start-error').hidden = false;
       }
 
@@ -50,11 +71,21 @@
         }
       }
 
-      // Capturing, because files that fail to load don't bubble their error.
-      window.addEventListener('error', recover, true);
-      window.addEventListener('load', () => {
+      // Only takes notes, because the error may have nothing to do with this page, such as one from a browser
+      // extension. Capturing, because files that fail to load don't bubble their error.
+      window.addEventListener('error', ({ message, filename, lineno, target }) => {
+        if (message) {
+          errors.push(`${message.slice(0, 200)} (${shortName(filename || 'unknown file')}:${lineno})`);
+        } else if (target.localName === 'script' || target.localName === 'link') {
+          errors.push(`Couldn’t load ${shortName(target.src || target.href || '')}`);
+        }
+      }, true);
+      // By now main.js has either run or failed, because modules run before this event.
+      document.addEventListener('DOMContentLoaded', () => {
         if (started()) {
           forgetTries();
+        } else {
+          recover();
         }
       });
     })();
@@ -71,6 +102,7 @@
 
   <main>
     <p id="start-error" class="error" role="alert" hidden>The page couldn’t start, so your players and games aren’t shown. They have not been deleted. This can happen just after an update. Check the connection, wait a minute and reload the page.</p>
+    <p id="start-error-details" class="error error-details" hidden></p>
     <section data-view="players" aria-labelledby="players-heading">
       <h1 id="players-heading" tabindex="-1">Players</h1>
       <p id="players-empty" class="placeholder" hidden>No saved players yet. Add the first one below.</p>

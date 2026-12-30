@@ -25,13 +25,13 @@ Data is saved in the browser's local storage, with no server.
 - The unfinished game, which resumes automatically after a reload or a locked phone.
 
 ## Platform & stack
-A static web page in plain HTML, CSS and JavaScript with no build step, used mainly in a phone browser.
+A static web page in plain HTML, CSS and JavaScript with no build step for local use, used mainly in a phone browser.
 
 ## Auth & accounts
 None. No login or accounts.
 
 ## Deployment & hosting
-GitHub Pages, serving the files directly from a branch. Use relative paths so the page works under a repository subpath.
+GitHub Pages, published by a GitHub Actions workflow on every push to `main`. It copies the CSS and JavaScript as they are into a folder named after the commit and points the published `index.html` at it, so a browser never mixes files from two releases. The files of earlier commits stay available for pages still in a browser's cache. Use relative paths so the page works under a repository subpath.
 
 ## Out of scope
 Not part of the first version:
@@ -44,8 +44,8 @@ Not part of the first version:
 ## How to run and check
 - **Install:** nothing to install for the page itself.
 - **Run:** `python3 -m http.server 8000` in the project folder, then open `http://localhost:8000`.
-- **Build:** none.
-- **Test:** `node --test`, using Node's built-in test runner for the scoring, turn order and storage logic, kept separate from the page's display code.
+- **Build:** none for local use. Publishing runs `scripts/build-site.sh`, which only copies files and changes the paths in `index.html`.
+- **Test:** `node --test`, using Node's built-in test runner for the scoring, turn order and storage logic, kept separate from the page's display code, and for the publishing script and the recovery script in `index.html`.
 - **Before finishing a change:** tests pass, and a full game works at phone width with no console errors: set up, score, swap or pass, edit a turn, reload, end the game and see it in past games.
 
 ## Open questions
