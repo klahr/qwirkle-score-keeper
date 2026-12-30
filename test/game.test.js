@@ -119,6 +119,22 @@ test('wraps around to the first player and adds up totals from the turns', () =>
   assert.deepEqual(game.players.map(({ id }) => playerTotal(game, id)), [11, 2, 3]);
 });
 
+test('records a swap or pass as a turn of 0 and moves to the next player', () => {
+  const storage = fakeStorage();
+  let { game } = createGame(somePlayers(2));
+  game = recordTurn(recordTurn(game, 5), 0);
+  assert.equal(currentPlayer(game).id, 'id-0');
+  game = recordTurn(game, 0);
+  assert.equal(currentPlayer(game).id, 'id-1');
+  assert.deepEqual(
+    game.turns.map(({ playerId, score }) => [playerId, score]),
+    [['id-0', 5], ['id-1', 0], ['id-0', 0]],
+  );
+  assert.deepEqual(game.players.map(({ id }) => playerTotal(game, id)), [5, 0]);
+  saveGame(storage, game);
+  assert.deepEqual(loadGame(storage), game);
+});
+
 test('a player without turns has a total of 0', () => {
   const { game } = createGame(somePlayers(2));
   assert.equal(playerTotal(game, 'id-0'), 0);

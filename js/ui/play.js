@@ -10,6 +10,7 @@ const scoreboard = document.getElementById('play-players');
 const grid = document.getElementById('play-scores');
 const form = document.getElementById('play-custom');
 const scoreInput = form.elements.score;
+const swapButton = document.getElementById('play-swap');
 const errorText = document.getElementById('play-error');
 const status = document.getElementById('play-status');
 
@@ -69,7 +70,8 @@ export function startPlay(storage) {
       return;
     }
     scoreInput.value = '';
-    status.textContent = `${currentPlayer(game).name} scored ${points}. Next: ${currentPlayer(next).name}.`;
+    const result = points === 0 ? 'swapped or passed' : `scored ${points}`;
+    status.textContent = `${currentPlayer(game).name} ${result}. Next: ${currentPlayer(next).name}.`;
     render();
   }
 
@@ -94,6 +96,7 @@ export function startPlay(storage) {
     return button;
   }));
   form.addEventListener('submit', scoreCustom);
+  swapButton.addEventListener('click', () => score(0));
   scoreInput.addEventListener('input', () => showScoreError(''));
   window.addEventListener('hashchange', open);
   // Another tab changed the game.
