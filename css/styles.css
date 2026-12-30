@@ -10,11 +10,6 @@
   --color-accent: #1a1c23;
   --color-accent-hover: #343843;
   --color-error: #b3261e;
-  --color-high: #1b7a3d;
-  --color-low: #b3261e;
-  /* The same on the accent color. */
-  --color-high-on-accent: #6fdc93;
-  --color-low-on-accent: #ff9d94;
   --radius: 0.75rem;
   --radius-large: 1rem;
   --shadow: 0 1px 2px rgb(26 28 35 / 6%);
@@ -312,7 +307,6 @@ a.button-secondary {
 }
 
 .scoreboard-player {
-  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -363,76 +357,6 @@ a.button-secondary {
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
   overflow-wrap: anywhere;
-}
-
-/* In the corner beside the badge, so the card keeps its size when the arrow comes and goes. */
-.scoreboard-form {
-  position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
-  width: 1.125rem;
-  height: 1.125rem;
-  overflow: hidden;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.scoreboard-form svg {
-  display: block;
-  fill: none;
-  stroke: var(--color-surface);
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-/* Now and then the arrow flies out of its circle and comes back in from the other side. */
-@media (prefers-reduced-motion: no-preference) {
-  .scoreboard-form svg {
-    animation: form-arrow 2.4s infinite;
-  }
-}
-
-@keyframes form-arrow {
-  0%, 60% {
-    transform: none;
-    animation-timing-function: ease-in;
-  }
-
-  75% {
-    transform: translateY(-100%);
-    animation-timing-function: step-end;
-  }
-
-  75.1% {
-    transform: translateY(100%);
-    animation-timing-function: ease-out;
-  }
-
-  95%, 100% {
-    transform: none;
-  }
-}
-
-.scoreboard-form-high {
-  color: var(--color-high);
-}
-
-.scoreboard-form-low {
-  rotate: 180deg;
-  color: var(--color-low);
-}
-
-.scoreboard-player:is([aria-current="true"], :active) .scoreboard-form svg {
-  stroke: var(--color-accent);
-}
-
-.scoreboard-player:is([aria-current="true"], :active) .scoreboard-form-high {
-  color: var(--color-high-on-accent);
-}
-
-.scoreboard-player:is([aria-current="true"], :active) .scoreboard-form-low {
-  color: var(--color-low-on-accent);
 }
 
 /* Decorations that exist only while they animate; they never take a tap. */

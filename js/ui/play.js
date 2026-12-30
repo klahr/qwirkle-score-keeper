@@ -5,7 +5,6 @@ import {
   groupRounds,
   loadGame,
   parseScore,
-  playerForm,
   playerTotal,
   recordTurn,
   saveGame,
@@ -14,7 +13,6 @@ import {
 import { loadPastGames } from '../logic/past-games.js';
 import {
   animateItems,
-  appear,
   burst,
   countTo,
   enter,
@@ -33,11 +31,6 @@ import { renderGraph } from './graph.js';
 const GRID_SCORES = Array.from({ length: 15 }, (_, index) => index + 1);
 // Completing a line of six, a Qwirkle, gives at least this many points.
 const BIG_SCORE = 12;
-
-const FORMS = {
-  high: 'doing great lately',
-  low: 'doing badly lately',
-};
 
 const heading = document.getElementById('play-heading');
 const empty = document.getElementById('play-empty');
@@ -60,28 +53,17 @@ const turnForm = document.getElementById('turn-form');
 const turnInput = turnForm.elements.score;
 const turnError = document.getElementById('turn-error');
 
-// Points up; the CSS turns it around for a low form.
-function formArrow(form) {
-  const arrow = element('span', `scoreboard-form scoreboard-form-${form}`);
-  arrow.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18V6M6.5 11.5 12 6l5.5 5.5"/></svg>';
-  return arrow;
-}
-
 function scoreboardItem(game, player, onChoose) {
   const item = element('li', '');
   const button = element('button', 'scoreboard-player');
   const total = playerTotal(game, player.id);
-  const form = playerForm(game, player.id);
-  const label = `${player.name}, total ${total}${form ? `, ${FORMS[form]}` : ''}`;
+  const label = `${player.name}, total ${total}`;
   button.type = 'button';
   button.append(
     playerBadge(player),
     element('span', 'scoreboard-name', player.name),
     element('span', 'scoreboard-total', total),
   );
-  if (form) {
-    button.append(formArrow(form));
-  }
   if (player.id === game.currentPlayerId) {
     button.setAttribute('aria-current', 'true');
     button.setAttribute('aria-label', label);
@@ -178,10 +160,6 @@ export function startPlay(storage) {
       } else if (source && player.id === previous.currentPlayerId) {
         // A swap or pass changes no total.
         flip(scoreboard.children[index].querySelector('.player-badge'));
-      }
-      const form = playerForm(game, player.id);
-      if (form && form !== playerForm(previous, player.id)) {
-        appear(scoreboard.children[index].querySelector('.scoreboard-form'));
       }
     });
     if (game.currentPlayerId !== previous.currentPlayerId) {

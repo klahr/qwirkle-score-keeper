@@ -13,7 +13,6 @@ import {
   moveItem,
   parseScore,
   playerCountProblem,
-  playerForm,
   playerTotal,
   recordTurn,
   saveGame,
@@ -374,27 +373,4 @@ test('a round holds each player once when the turn order is overridden', () => {
   assert.deepEqual(roundPlayers(skipped), [['id-0', 'id-2'], ['id-0']]);
   const again = recordTurn(setCurrentPlayer(recordTurn(game, 1), 'id-0'), 2);
   assert.deepEqual(roundPlayers(again), [['id-0'], ['id-0']]);
-});
-
-function forms(...scores) {
-  const game = scores.reduce(recordTurn, createGame(somePlayers(2)).game);
-  return game.players.map(({ id }) => playerForm(game, id));
-}
-
-test('a player has no form before their third turn', () => {
-  assert.deepEqual(forms(), [null, null]);
-  assert.deepEqual(forms(12, 1, 12, 1), [null, null]);
-  assert.deepEqual(forms(12, 1, 12, 1, 12), ['high', null]);
-});
-
-test('form is high or low only when clearly away from the average turn', () => {
-  assert.deepEqual(forms(12, 2, 12, 2, 12, 2), ['high', 'low']);
-  assert.deepEqual(forms(6, 5, 6, 5, 6, 5), [null, null]);
-  // Exactly 25% above and below the average of 4.
-  assert.deepEqual(forms(5, 3, 5, 3, 5, 3), [null, null]);
-  assert.deepEqual(forms(0, 0, 0, 0, 0, 0), [null, null]);
-});
-
-test('form follows the latest three turns, with swaps as 0', () => {
-  assert.deepEqual(forms(12, 4, 12, 4, 12, 4, 0, 4, 0, 4, 0, 4), ['low', null]);
 });

@@ -42,11 +42,6 @@ export function shake(node) {
   }
 }
 
-// Grows the node from nothing to a little too large and back.
-export function appear(node) {
-  animate(node, { transform: ['scale(0)', 'scale(1.3)', 'none'] }, { duration: 450 });
-}
-
 export function enter(node, from, delay = 0) {
   animate(node, { opacity: [0, 1], transform: [from, 'none'] }, { duration: MOVE_MS, delay });
 }
