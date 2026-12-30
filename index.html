@@ -70,14 +70,13 @@
         <ol id="play-players" class="scoreboard" aria-label="Players and total scores"></ol>
         <div id="play-scores" class="score-grid" role="group" aria-label="Score for this turn"></div>
         <form id="play-custom" class="custom-score" autocomplete="off" novalidate>
-          <label for="play-custom-score">Other score</label>
-          <input id="play-custom-score" name="score" type="text" inputmode="numeric" enterkeyhint="done" aria-describedby="play-error">
+          <input id="play-custom-score" name="score" type="text" aria-label="Other score" placeholder="Other" inputmode="numeric" enterkeyhint="done" aria-describedby="play-error">
           <button type="submit" class="button-primary">Add</button>
+          <button id="play-swap" type="button" class="swap-button">Swap / pass</button>
+          <button id="play-end" type="button" class="button-secondary" aria-label="End game">End</button>
         </form>
         <p id="play-error" class="error" role="alert" hidden></p>
-        <button id="play-swap" type="button" class="swap-button">Swap / pass</button>
         <p id="play-status" class="status" role="status"></p>
-        <button id="play-end" type="button" class="button-secondary end-button">End game</button>
         <h2 class="play-subheading">Score graph</h2>
         <p id="graph-empty" class="placeholder">The graph starts with the first turn.</p>
         <div id="graph" class="graph" role="img" hidden></div>
