@@ -8,7 +8,7 @@ const LABEL_GAP = 13;
 // Keeps the axis useful while the scores are still low.
 const MIN_TOP_SCORE = 10;
 
-// Drawn like a player, in a color brighter than the players' own.
+// Drawn like a player, in a light gray that stays behind the players' own colors.
 const AVERAGE = { name: 'Average', color: 'var(--color-average)', emoji: '📊' };
 
 const GROW_MS = 400;

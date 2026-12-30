@@ -14,7 +14,7 @@ Players of a Qwirkle game who want to record each turn's score and follow how th
 - **End of game:** tap "End game" and pick who went out, with the last scorer preselected. That player gets 6 bonus points automatically. The final result ranks the players; those tied for the highest score share the win. It stays in the play view until a new game starts.
 - **Past games:** a list of finished games with date, players, scores and winner.
 - **Player comparison:** the past games page compares everyone who has played: wins out of games played, average score and best score. A shared win counts for each winner.
-- **Graph:** shows each player's score progression during the game. The final result shows it too, replayed from the first turn when the game ends. A bright dashed line shows the pace of an average player: the average turn of everyone in earlier games, for as many turns as each player has had. It is left out until there is an earlier game.
+- **Graph:** shows each player's score progression during the game. The final result shows it too, replayed from the first turn when the game ends. A light gray dashed line shows the pace of an average player: the average turn of everyone in earlier games, for as many turns as each player has had. It is left out until there is an earlier game.
 - **Animation:** animate the game where possible.
 
 ## Data & storage
