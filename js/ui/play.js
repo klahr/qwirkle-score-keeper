@@ -249,8 +249,6 @@ export function startPlay(storage) {
       return;
     }
     scoreInput.value = '';
-    const result = points === 0 ? 'swapped or passed' : `scored ${points}`;
-    status.textContent = `${currentPlayer(game).name} ${result}. Next: ${currentPlayer(next).name}.`;
     render({ previous: game, source });
   }
 
