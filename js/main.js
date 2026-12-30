@@ -26,3 +26,5 @@ startSetup(storage);
 startPlay(storage);
 startFullscreen();
 startPastGames(storage);
+// Tells the script in index.html that the page works.
+document.documentElement.dataset.started = '';

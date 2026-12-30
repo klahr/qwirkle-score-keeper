@@ -7,6 +7,47 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231a1c23'/%3E%3Ccircle cx='11' cy='11' r='4' fill='%23e5484d'/%3E%3Crect x='17.5' y='7.5' width='7' height='7' rx='1' fill='%23f5b51b'/%3E%3Cpath d='M11 16.5 15.5 21 11 25.5 6.5 21z' fill='%233b82f6'/%3E%3Cpath d='M21 17l4.5 8h-9z' fill='%233fae5a'/%3E%3C/svg%3E">
   <meta name="theme-color" content="#ffffff">
   <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // After an update the browser may mix new files with old ones from its cache, which can stop the page from
+    // starting. Then fetch every file again and reload, once. Inline, so it always matches this page.
+    (() => {
+      const KEY = 'qwirkle-score-keeper:refreshed';
+      const started = () => 'started' in document.documentElement.dataset;
+      let failed = false;
+
+      async function recover() {
+        if (failed || started()) {
+          return;
+        }
+        failed = true;
+        try {
+          if (!sessionStorage.getItem(KEY)) {
+            sessionStorage.setItem(KEY, 'true');
+            const files = performance.getEntriesByType('resource').map(({ name }) => name);
+            const urls = new Set([location.href.split('#')[0], ...files]);
+            await Promise.all([...urls].map((url) => fetch(url, { cache: 'reload' })));
+            location.reload();
+            return;
+          }
+        } catch {
+          // Offline or site data is blocked, so tell the user instead.
+        }
+        document.getElementById('start-error').hidden = false;
+      }
+
+      // Capturing, because files that fail to load don't bubble their error.
+      window.addEventListener('error', recover, true);
+      window.addEventListener('load', () => {
+        if (started()) {
+          try {
+            sessionStorage.removeItem(KEY);
+          } catch {
+            // Nothing was saved either.
+          }
+        }
+      });
+    })();
+  </script>
   <script type="module" src="js/main.js"></script>
 </head>
 <body>
@@ -18,9 +59,10 @@
   </header>
 
   <main>
+    <p id="start-error" class="error" role="alert" hidden>The page couldn’t start, so your players and games aren’t shown. They have not been deleted. Check the connection and reload the page.</p>
     <section data-view="players" aria-labelledby="players-heading">
       <h1 id="players-heading" tabindex="-1">Players</h1>
-      <p id="players-empty" class="placeholder">No saved players yet. Add the first one below.</p>
+      <p id="players-empty" class="placeholder" hidden>No saved players yet. Add the first one below.</p>
       <ul id="player-list" class="player-list" hidden></ul>
 
       <form id="player-form" class="player-form" autocomplete="off" novalidate>
@@ -73,7 +115,7 @@
           </svg>
         </button>
       </div>
-      <p id="play-empty" class="placeholder">No game in progress. <a href="#setup">Set up a game</a></p>
+      <p id="play-empty" class="placeholder" hidden>No game in progress. <a href="#setup">Set up a game</a></p>
       <div id="play-game" hidden>
         <ol id="play-players" class="scoreboard" aria-label="Players and total scores"></ol>
         <div id="play-scores" class="score-grid" role="group" aria-label="Score for this turn"></div>
@@ -129,7 +171,7 @@
     </section>
     <section data-view="past-games" aria-labelledby="past-games-heading" hidden>
       <h1 id="past-games-heading">Past games</h1>
-      <p id="past-games-empty" class="placeholder">No finished games yet. Play one and it will appear here!</p>
+      <p id="past-games-empty" class="placeholder" hidden>No finished games yet. Play one and it will appear here!</p>
       <div id="past-games-stats" class="stats" hidden>
         <h2 id="stats-heading">Player comparison</h2>
         <table class="stats-table" aria-labelledby="stats-heading">
