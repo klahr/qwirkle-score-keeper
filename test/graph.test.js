@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, deleteTurn, editTurn, finalResult, playerTotal, recordTurn, setCurrentPlayer } from '../js/logic/game.js';
-import { axisTicks, scoreSeries, spreadLabels, valuesUntil } from '../js/logic/graph.js';
+import { averageValues, axisTicks, scoreSeries, spreadLabels, valuesUntil } from '../js/logic/graph.js';
 
 function newGame(count) {
   const players = Array.from({ length: count }, (_, i) => ({
@@ -78,6 +78,25 @@ test('a finished game ends at the final scores, with the bonus on the last turn'
     [0, 0, 3, 9],
   ]);
   assert.deepEqual(values(finished).map((line) => line.at(-1)), finished.players.map(({ score }) => score));
+});
+
+test('the average follows the average turn in earlier games, shared by the players', () => {
+  const game = { ...play(newGame(2), 5, 3, 2), startedAt: 'now' };
+  const pastGames = [
+    { startedAt: 'a', turns: [{ score: 10 }, { score: 0 }, { score: 5 }] },
+    // Saved before the turns were kept.
+    { startedAt: 'b' },
+    { startedAt: 'c', turns: [{ score: 9 }] },
+  ];
+  assert.deepEqual(averageValues(game, pastGames), [0, 3, 6, 9]);
+  // The game itself doesn't count once it is finished.
+  assert.deepEqual(averageValues(game, [...pastGames, { startedAt: 'now', turns: game.turns }]), [0, 3, 6, 9]);
+});
+
+test('there is no average without turns from earlier games', () => {
+  const game = play(newGame(2), 5);
+  assert.equal(averageValues(game, []), null);
+  assert.equal(averageValues(game, [{ startedAt: 'b' }, { startedAt: 'c', turns: [] }]), null);
 });
 
 test('gives the values up to a point in the game, also partway through a turn', () => {

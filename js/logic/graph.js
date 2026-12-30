@@ -16,6 +16,20 @@ export function scoreSeries(game) {
   });
 }
 
+// Returns the total an average player from earlier games would have after each turn, or null without earlier turns.
+// Everyone's average turn counts, spread over this game's players so it can be compared with games of other sizes.
+export function averageValues(game, pastGames) {
+  // A finished game is in past games itself. Games finished before the turns were saved have none.
+  const turns = pastGames
+    .filter(({ startedAt }) => startedAt !== game.startedAt)
+    .flatMap((past) => past.turns ?? []);
+  if (turns.length === 0) {
+    return null;
+  }
+  const perTurn = turns.reduce((total, { score }) => total + score, 0) / turns.length / game.players.length;
+  return Array.from({ length: game.turns.length + 1 }, (_, turn) => turn * perTurn);
+}
+
 // Returns the values up to a point in the game, which can be partway through a turn: 1.5 is halfway through turn 2.
 export function valuesUntil(values, turn) {
   const played = Math.floor(turn);

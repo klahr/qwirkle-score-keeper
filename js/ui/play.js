@@ -182,8 +182,9 @@ export function startPlay(storage) {
     const animated = Boolean(previous && game) && motionAllowed();
     const oldItems = animated ? itemPositions(historyList) : null;
     // The latest result stays here until a new game starts, also after a reload.
-    const finished = game ? undefined : loadPastGames(storage).at(-1);
-    showResult(finished, celebrate);
+    const pastGames = loadPastGames(storage);
+    const finished = game ? undefined : pastGames.at(-1);
+    showResult(finished, pastGames, celebrate);
     empty.hidden = Boolean(game || finished);
     gameSection.hidden = !game;
     heading.replaceChildren(...(game ? turnHeading(currentPlayer(game)) : [finished ? 'Final result' : 'Play']));
@@ -195,7 +196,7 @@ export function startPlay(storage) {
     graphEmpty.hidden = turns.length > 0;
     graph.hidden = turns.length === 0;
     if (turns.length > 0) {
-      renderGraph(graph, game, { previous: animated ? previous : null });
+      renderGraph(graph, game, pastGames, { previous: animated ? previous : null });
     }
     historyEmpty.hidden = turns.length > 0;
     historyList.hidden = turns.length === 0;

@@ -9,6 +9,7 @@
   --color-field-border: #868b98;
   --color-accent: #1a1c23;
   --color-accent-hover: #343843;
+  --color-average: #f000ff;
   --color-error: #b3261e;
   --radius: 0.75rem;
   --radius-large: 1rem;
@@ -663,6 +664,11 @@ a.result-link {
 
 .graph-line {
   stroke-width: 2px;
+}
+
+.graph-average {
+  stroke-width: 3px;
+  stroke-dasharray: 7 4;
 }
 
 .graph-dot {

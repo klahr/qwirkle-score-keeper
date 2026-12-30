@@ -1,4 +1,4 @@
-import { axisTicks, scoreSeries, spreadLabels, valuesUntil } from '../logic/graph.js';
+import { averageValues, axisTicks, scoreSeries, spreadLabels, valuesUntil } from '../logic/graph.js';
 import { animate } from './animate.js';
 import { element, playerBadge } from './elements.js';
 
@@ -7,6 +7,9 @@ const SVG = 'http://www.w3.org/2000/svg';
 const LABEL_GAP = 13;
 // Keeps the axis useful while the scores are still low.
 const MIN_TOP_SCORE = 10;
+
+// Drawn like a player, in a color brighter than the players' own.
+const AVERAGE = { name: 'Average', color: 'var(--color-average)', emoji: '📊' };
 
 const GROW_MS = 400;
 const GROW_STEPS = 10;
@@ -123,8 +126,12 @@ function replayGame(series, { lines, dots, leaders, linePath, dotPath }) {
 
 // Draws the game's scores turn by turn in the container. Needs at least one turn.
 // Given the game before the latest turn, the lines grow from there. With replay, the whole game is drawn from the start.
-export function renderGraph(container, game, { previous, replay = false } = {}) {
-  const series = scoreSeries(game);
+// Past games add a line for the average player in them.
+export function renderGraph(container, game, pastGames, { previous, replay = false } = {}) {
+  const playerSeries = scoreSeries(game);
+  const average = averageValues(game, pastGames);
+  // The average comes first, so the players' lines are drawn on top of it.
+  const series = average ? [{ player: AVERAGE, values: average }, ...playerSeries] : playerSeries;
   const turnCount = game.turns.length;
   const top = topScore(series, turnCount);
   const x = (turn) => (turn / turnCount) * 100;
@@ -136,6 +143,9 @@ export function renderGraph(container, game, { previous, replay = false } = {}) 
     `M${values.map((score, turn) => `${x(Math.min(turn, lastTurn))} ${y(score)}`).join('L')}`
   );
   const lines = series.map(({ player, values }) => path('graph-line', linePath(values, turnCount), player.color));
+  if (average) {
+    lines[0].classList.add('graph-average');
+  }
   // A line without length, whose round ends make a dot that isn't stretched.
   const dotPath = (score, turn) => `M${x(turn)} ${y(score)}h0`;
   const dots = series.map(({ player, values }) => path('graph-dot', dotPath(values.at(-1), turnCount), player.color));
@@ -170,8 +180,8 @@ export function renderGraph(container, game, { previous, replay = false } = {}) 
   const turnAxis = element('div', 'graph-turn-axis');
   turnAxis.append(...axisTicks(turnCount, 5).map((turn) => placed(element('span', 'graph-turn', turn), 'left', x(turn))));
 
-  const totals = series.map(({ player, values }) => `${player.name} ${values.at(-1)}`).join(', ');
-  container.setAttribute('aria-label', `${game.finishedAt ? 'Final' : 'Total'} scores after ${turnCount} ${turnCount === 1 ? 'turn' : 'turns'}: ${totals}`);
+  const totals = playerSeries.map(({ player, values }) => `${player.name} ${values.at(-1)}`).join(', ');
+  container.setAttribute('aria-label', `${game.finishedAt ? 'Final' : 'Total'} scores after ${turnCount} ${turnCount === 1 ? 'turn' : 'turns'}: ${totals}${average ? `. Average from earlier games: ${Math.round(average.at(-1))}` : ''}`);
   container.replaceChildren(
     scoreAxis,
     drawing('graph-plot', [...grid, ...nodes, ...dots]),

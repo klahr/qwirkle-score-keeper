@@ -61,7 +61,7 @@ function celebrateWinners({ players, winnerIds }) {
 }
 
 // Shows a finished game, or hides the result when there is none. Celebrates only a game that just ended.
-export function showResult(finished, celebrate) {
+export function showResult(finished, pastGames, celebrate) {
   resultSection.hidden = !finished;
   if (!finished) {
     return;
@@ -73,7 +73,7 @@ export function showResult(finished, celebrate) {
   // Games finished before the turns were saved have no graph.
   graphSection.hidden = !turns?.length;
   if (!graphSection.hidden) {
-    renderGraph(graph, finished, { replay: animated });
+    renderGraph(graph, finished, pastGames, { replay: animated });
   }
   if (animated) {
     celebrateWinners(finished);
