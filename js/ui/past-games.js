@@ -1,11 +1,14 @@
-import { loadPastGames, newestFirst, rankPlayers, winnerMessage } from '../logic/past-games.js';
+import { loadPastGames, newestFirst, playerStats, rankPlayers, winnerMessage } from '../logic/past-games.js';
 import { element, playerBadge } from './elements.js';
 
 const empty = document.getElementById('past-games-empty');
 const list = document.getElementById('past-games-list');
+const statsSection = document.getElementById('past-games-stats');
+const statsRows = document.getElementById('stats-rows');
 
 // No locale given, so the browser uses the user's own.
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeStyle: 'short' });
+const averageFormat = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 });
 
 function playerItem(player) {
   const item = element('li', 'past-game-player');
@@ -31,11 +34,36 @@ function gameItem(game) {
   return item;
 }
 
+function statsRow(player, highest) {
+  const row = element('tr', '');
+  const heading = element('th', '');
+  heading.scope = 'row';
+  const label = element('span', 'stats-player');
+  label.append(playerBadge(player), element('span', 'player-name', player.name));
+  heading.append(label);
+  const cell = (key, text) => element('td', player[key] === highest[key] ? 'stats-highest' : '', text);
+  row.append(
+    heading,
+    cell('wins', `${player.wins} of ${player.games}`),
+    cell('average', averageFormat.format(player.average)),
+    cell('best', player.best),
+  );
+  return row;
+}
+
+function statsTableRows(stats) {
+  const highestOf = (key) => Math.max(...stats.map((player) => player[key]));
+  const highest = { wins: highestOf('wins'), average: highestOf('average'), best: highestOf('best') };
+  return stats.map((player) => statsRow(player, highest));
+}
+
 export function startPastGames(storage) {
   function render() {
     const games = newestFirst(loadPastGames(storage));
     empty.hidden = games.length > 0;
     list.hidden = games.length === 0;
+    statsSection.hidden = games.length === 0;
+    statsRows.replaceChildren(...statsTableRows(playerStats(games)));
     list.replaceChildren(...games.map(gameItem));
   }
 

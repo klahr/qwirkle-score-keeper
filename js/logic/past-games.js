@@ -31,3 +31,24 @@ export function rankPlayers(players) {
     .map((player) => ({ ...player, rank: 1 + players.filter(({ score }) => score > player.score).length }))
     .sort((a, b) => a.rank - b.rank);
 }
+
+// Compares everyone who has played: games, wins, average and best score. Most wins first, then highest average.
+// A shared win counts for each winner. Players look as they did in their latest game.
+export function playerStats(games) {
+  const stats = new Map();
+  for (const { players, winnerIds } of newestFirst(games)) {
+    for (const { id, name, color, emoji, score } of players) {
+      const earlier = stats.get(id) ?? { id, name, color, emoji, games: 0, wins: 0, total: 0, best: score };
+      stats.set(id, {
+        ...earlier,
+        games: earlier.games + 1,
+        wins: earlier.wins + (winnerIds.includes(id) ? 1 : 0),
+        total: earlier.total + score,
+        best: Math.max(earlier.best, score),
+      });
+    }
+  }
+  return [...stats.values()]
+    .map(({ total, ...player }) => ({ ...player, average: total / player.games }))
+    .sort((a, b) => b.wins - a.wins || b.average - a.average);
+}

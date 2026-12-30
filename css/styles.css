@@ -465,6 +465,81 @@ a.result-link {
   margin-top: var(--space);
 }
 
+.stats {
+  margin-bottom: 1.5rem;
+  padding: var(--space);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+
+/* Fixed columns, so a long name wraps instead of pushing the numbers off a phone screen. */
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.stats-table th,
+.stats-table td {
+  width: 22%;
+  padding: 0.5rem 0 0.5rem 0.25rem;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.stats-table th:first-child {
+  width: 38%;
+  padding-left: 0;
+  text-align: left;
+}
+
+.stats-table th:nth-child(2) {
+  width: 24%;
+}
+
+.stats-table th:last-child {
+  width: 16%;
+}
+
+.stats-table thead th {
+  padding-top: 0;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.stats-table tbody tr {
+  border-top: 1px solid var(--color-border);
+}
+
+.stats-table tbody tr:last-child > * {
+  padding-bottom: 0;
+}
+
+.stats-table td {
+  color: var(--color-muted);
+}
+
+.stats-table .stats-highest {
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.stats-player {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  line-height: 1.3;
+}
+
+.stats-player .player-badge {
+  width: 2rem;
+  height: 2rem;
+  font-size: 1.125rem;
+}
+
 .past-games,
 .past-game-players {
   margin: 0;
