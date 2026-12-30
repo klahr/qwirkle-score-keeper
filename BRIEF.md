@@ -10,7 +10,7 @@ Players of a Qwirkle game who want to record each turn's score and follow how th
 - **Play view:** score turn by turn using a grid of buttons from 1 to 15, plus entry of a custom score.
 - **Swap / pass:** a "Swap / pass" button records 0 for the turn and moves to the next player.
 - **Turn order:** advances automatically after each turn; tap to override whose turn it is.
-- **Form arrow:** a player's card shows an up or down arrow when the average of their last 3 turns is more than 25% above or below the average turn of everyone in the game. Swaps count as 0; there is no arrow before a player's third turn.
+- **Form arrow:** a player's card shows an animated up or down arrow when the average of their last 3 turns is more than 25% above or below the average turn of everyone in the game. Swaps count as 0; there is no arrow before a player's third turn.
 - **History:** the list of turns is shown at the bottom of the play view, grouped in rounds with the latest first. A new round starts when a player who already had a turn in the round plays again. Any turn can be edited or deleted.
 - **End of game:** tap "End game" and pick who went out, with the last scorer preselected. That player gets 6 bonus points automatically. The final result ranks the players; those tied for the highest score share the win. It stays in the play view until a new game starts.
 - **Past games:** a list of finished games with date, players, scores and winner.

@@ -370,9 +370,48 @@ a.button-secondary {
   position: absolute;
   top: 0.25rem;
   right: 0.25rem;
-  font-size: 1.125rem;
-  font-weight: 700;
-  line-height: 1;
+  width: 1.125rem;
+  height: 1.125rem;
+  overflow: hidden;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.scoreboard-form svg {
+  display: block;
+  fill: none;
+  stroke: var(--color-surface);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Now and then the arrow flies out of its circle and comes back in from the other side. */
+@media (prefers-reduced-motion: no-preference) {
+  .scoreboard-form svg {
+    animation: form-arrow 2.4s infinite;
+  }
+}
+
+@keyframes form-arrow {
+  0%, 60% {
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+
+  75% {
+    transform: translateY(-100%);
+    animation-timing-function: step-end;
+  }
+
+  75.1% {
+    transform: translateY(100%);
+    animation-timing-function: ease-out;
+  }
+
+  95%, 100% {
+    transform: none;
+  }
 }
 
 .scoreboard-form-high {
@@ -380,7 +419,12 @@ a.button-secondary {
 }
 
 .scoreboard-form-low {
+  rotate: 180deg;
   color: var(--color-low);
+}
+
+.scoreboard-player:is([aria-current="true"], :active) .scoreboard-form svg {
+  stroke: var(--color-accent);
 }
 
 .scoreboard-player:is([aria-current="true"], :active) .scoreboard-form-high {
