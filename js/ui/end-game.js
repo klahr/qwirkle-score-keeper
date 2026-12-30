@@ -1,5 +1,5 @@
 import { WENT_OUT_BONUS, finishGame, lastScorerId, loadGame } from '../logic/game.js';
-import { rankPlayers } from '../logic/past-games.js';
+import { rankPlayers, winnerMessage } from '../logic/past-games.js';
 import { SAVE_ERROR, element, playerBadge } from './elements.js';
 
 const dialog = document.getElementById('end-dialog');
@@ -9,7 +9,6 @@ const errorText = document.getElementById('end-error');
 const resultSection = document.getElementById('play-result');
 const winnerText = document.getElementById('result-winner');
 const ranking = document.getElementById('result-ranking');
-const newGameLink = document.getElementById('result-new-game');
 
 // How long the second tap of a double tap can come after the first.
 const DOUBLE_TAP_MS = 500;
@@ -52,10 +51,8 @@ export function showResult(finished) {
   if (!finished) {
     return;
   }
-  const { players, winnerIds, wentOutId } = finished;
-  const winners = players.filter(({ id }) => winnerIds.includes(id)).map(({ name }) => name);
-  const names = new Intl.ListFormat('en').format(winners);
-  winnerText.textContent = winners.length > 1 ? `🏆 ${names} share the win!` : `🏆 ${names} wins!`;
+  const { players, wentOutId } = finished;
+  winnerText.textContent = winnerMessage(finished);
   ranking.replaceChildren(...rankPlayers(players).map((player) => rankingItem(player, wentOutId)));
 }
 
@@ -99,8 +96,8 @@ export function startEndGame(storage, onEnd) {
   document.getElementById('end-cancel').addEventListener('click', closeEndDialog);
   choices.addEventListener('change', () => showError(''));
   form.addEventListener('submit', finish);
-  // The link appears where the dialog's button was, so a double tap there would skip the result.
-  newGameLink.addEventListener('click', (event) => {
+  // The links appear where the dialog's button was, so a double tap there would skip the result.
+  resultSection.addEventListener('click', (event) => {
     if (performance.now() - endedAt < DOUBLE_TAP_MS) {
       event.preventDefault();
     }

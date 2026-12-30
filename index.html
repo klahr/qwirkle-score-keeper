@@ -85,7 +85,8 @@
       <div id="play-result" hidden>
         <p id="result-winner" class="result-winner"></p>
         <ol id="result-ranking" class="player-list" aria-label="Final scores"></ol>
-        <a id="result-new-game" href="#setup" class="button-primary result-new-game">Set up a new game</a>
+        <a href="#setup" class="button-primary result-link">Set up a new game</a>
+        <a href="#past-games" class="button-secondary result-link">See past games</a>
       </div>
       <dialog id="end-dialog" class="turn-dialog" aria-labelledby="end-dialog-heading">
         <form id="end-form" autocomplete="off" novalidate>
@@ -114,7 +115,8 @@
     </section>
     <section data-view="past-games" aria-labelledby="past-games-heading" hidden>
       <h1 id="past-games-heading">Past games</h1>
-      <p class="placeholder">Finished games will appear here.</p>
+      <p id="past-games-empty" class="placeholder">No finished games yet. Play one and it will appear here!</p>
+      <ol id="past-games-list" class="past-games" aria-labelledby="past-games-heading" hidden></ol>
     </section>
   </main>
 

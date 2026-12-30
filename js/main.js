@@ -1,5 +1,6 @@
 import { loadGame } from './logic/game.js';
 import { startNavigation } from './ui/navigation.js';
+import { startPastGames } from './ui/past-games.js';
 import { startPlay } from './ui/play.js';
 import { startPlayers } from './ui/players.js';
 import { startSetup } from './ui/setup.js';
@@ -22,3 +23,4 @@ startNavigation();
 startPlayers(storage);
 startSetup(storage);
 startPlay(storage);
+startPastGames(storage);
