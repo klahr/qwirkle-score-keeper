@@ -1,5 +1,4 @@
 import { loadGame } from './logic/game.js';
-import { startFullscreen } from './ui/fullscreen.js';
 import { startNavigation } from './ui/navigation.js';
 import { startPastGames } from './ui/past-games.js';
 import { startPlay } from './ui/play.js';
@@ -24,7 +23,6 @@ startNavigation();
 startPlayers(storage);
 startSetup(storage);
 startPlay(storage);
-startFullscreen();
 startPastGames(storage);
 // Tells the script in index.html that the page works.
 document.documentElement.dataset.started = '';

@@ -157,7 +157,7 @@ main {
 
   .button-secondary:hover,
   .swap-button:hover,
-  .fullscreen-button:hover,
+  .expand-button:hover,
   .scoreboard-player:not([aria-current="true"], :active):hover {
     background: var(--color-subtle);
   }
@@ -302,7 +302,7 @@ a.button-secondary {
 }
 
 /* The negative margins line the icon up with the page edge and keep the row as low as the heading. */
-.fullscreen-button {
+.expand-button {
   display: grid;
   flex: none;
   place-items: center;
@@ -315,7 +315,7 @@ a.button-secondary {
   color: var(--color-muted);
 }
 
-.fullscreen-button svg {
+.expand-button svg {
   width: 1.5rem;
   height: 1.5rem;
   fill: none;
@@ -325,8 +325,8 @@ a.button-secondary {
   stroke-width: 1.75;
 }
 
-.fullscreen-button[aria-pressed="false"] .fullscreen-exit,
-.fullscreen-button[aria-pressed="true"] .fullscreen-enter {
+.expand-button[aria-pressed="false"] .expand-exit,
+.expand-button[aria-pressed="true"] .expand-enter {
   display: none;
 }
 

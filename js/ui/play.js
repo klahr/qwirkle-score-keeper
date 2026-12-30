@@ -33,6 +33,8 @@ const GRID_SCORES = Array.from({ length: 15 }, (_, index) => index + 1);
 const BIG_SCORE = 12;
 
 const heading = document.getElementById('play-heading');
+// Ad blockers may block files or hide elements with "fullscreen" in their names, so the button isn’t called that.
+const expandButton = document.getElementById('play-expand');
 const empty = document.getElementById('play-empty');
 const gameSection = document.getElementById('play-game');
 const scoreboard = document.getElementById('play-players');
@@ -135,6 +137,32 @@ function showScoreError(message) {
 
 function showTurnError(message) {
   showInputError(turnInput, turnError, message);
+}
+
+async function toggleFullScreen() {
+  try {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else {
+      await document.documentElement.requestFullscreen();
+    }
+  } catch {
+    // The browser refused; the page works the same without full screen.
+  }
+}
+
+function startExpandButton() {
+  // An older index.html from the browser's cache has no such button; the rest of the page must still start.
+  if (!expandButton) {
+    return;
+  }
+  // Some phone browsers, such as Safari on iPhone, may not let a page go full screen.
+  expandButton.hidden = !document.fullscreenEnabled;
+  expandButton.addEventListener('click', toggleFullScreen);
+  // Full screen can also end without the button, with Esc or the phone's back gesture.
+  document.addEventListener('fullscreenchange', () => {
+    expandButton.setAttribute('aria-pressed', String(document.fullscreenElement !== null));
+  });
 }
 
 export function startPlay(storage) {
@@ -342,6 +370,7 @@ export function startPlay(storage) {
   turnForm.addEventListener('submit', saveTurn);
   turnInput.addEventListener('input', () => showTurnError(''));
   document.getElementById('turn-cancel').addEventListener('click', () => turnDialog.close());
+  startExpandButton();
   startEndGame(storage, (celebrate) => {
     open(celebrate);
     // The result replaces the game, so start reading from its top.
