@@ -5,6 +5,7 @@ import {
   groupRounds,
   loadGame,
   parseScore,
+  playerForm,
   playerTotal,
   recordTurn,
   saveGame,
@@ -17,6 +18,11 @@ import { closeEndDialog, showResult, startEndGame } from './end-game.js';
 import { renderGraph } from './graph.js';
 
 const GRID_SCORES = Array.from({ length: 15 }, (_, index) => index + 1);
+
+const FORMS = {
+  high: { arrow: '↑', label: 'doing great lately' },
+  low: { arrow: '↓', label: 'doing badly lately' },
+};
 
 const heading = document.getElementById('play-heading');
 const empty = document.getElementById('play-empty');
@@ -43,13 +49,17 @@ function scoreboardItem(game, player, onChoose) {
   const item = element('li', '');
   const button = element('button', 'scoreboard-player');
   const total = playerTotal(game, player.id);
-  const label = `${player.name}, total ${total}`;
+  const form = playerForm(game, player.id);
+  const label = `${player.name}, total ${total}${form ? `, ${FORMS[form].label}` : ''}`;
   button.type = 'button';
   button.append(
     playerBadge(player),
     element('span', 'scoreboard-name', player.name),
     element('span', 'scoreboard-total', total),
   );
+  if (form) {
+    button.append(element('span', `scoreboard-form scoreboard-form-${form}`, FORMS[form].arrow));
+  }
   if (player.id === game.currentPlayerId) {
     button.setAttribute('aria-current', 'true');
     button.setAttribute('aria-label', label);

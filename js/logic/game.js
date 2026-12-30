@@ -8,6 +8,11 @@ export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 4;
 export const WENT_OUT_BONUS = 6;
 
+// A player's form is the average of this many of their latest turns...
+const FORM_TURNS = 3;
+// ...and is high or low when it is this far above or below the average turn in the game.
+const FORM_MARGIN = 0.25;
+
 // Why a game can't start with this many players, or an empty string when it can.
 export function playerCountProblem(count) {
   if (count < MIN_PLAYERS) {
@@ -90,6 +95,25 @@ export function playerTotal(game, playerId) {
   return game.turns
     .filter((turn) => turn.playerId === playerId)
     .reduce((total, { score }) => total + score, 0);
+}
+
+function averageScore(turns) {
+  return turns.reduce((total, { score }) => total + score, 0) / turns.length;
+}
+
+// Returns 'high' or 'low' when the player's latest turns are clearly better or worse than the average turn by
+// anyone in the game, or null when they are close to it or the player has had too few turns. Swaps count as 0.
+export function playerForm(game, playerId) {
+  const latest = game.turns.filter((turn) => turn.playerId === playerId).slice(-FORM_TURNS);
+  if (latest.length < FORM_TURNS) {
+    return null;
+  }
+  const form = averageScore(latest);
+  const average = averageScore(game.turns);
+  if (form > average * (1 + FORM_MARGIN)) {
+    return 'high';
+  }
+  return form < average * (1 - FORM_MARGIN) ? 'low' : null;
 }
 
 export function currentPlayer(game) {
