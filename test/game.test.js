@@ -9,6 +9,7 @@ import {
   finishGame,
   groupRounds,
   lastScorerId,
+  lastTurnScore,
   loadGame,
   moveItem,
   parseScore,
@@ -179,6 +180,13 @@ test('ignores an override to someone who is not in the game', () => {
 test('a player without turns has a total of 0', () => {
   const { game } = createGame(somePlayers(2));
   assert.equal(playerTotal(game, 'id-0'), 0);
+});
+
+test('gives the score of the latest turn of a player', () => {
+  let { game } = createGame(somePlayers(3));
+  assert.equal(lastTurnScore(game, 'id-0'), null);
+  game = [5, 6, 7, 8, 0].reduce(recordTurn, game);
+  assert.deepEqual(game.players.map(({ id }) => lastTurnScore(game, id)), [8, 0, 7]);
 });
 
 test('resumes a saved game where it stopped', () => {

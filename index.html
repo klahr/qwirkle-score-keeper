@@ -151,12 +151,21 @@
     <section data-view="play" aria-labelledby="play-heading" hidden>
       <div class="play-top">
         <h1 id="play-heading" class="play-heading" tabindex="-1">Play</h1>
-        <button id="play-expand" type="button" class="expand-button" aria-label="Full screen" aria-pressed="false" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="expand-enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>
-            <path class="expand-exit" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>
-          </svg>
-        </button>
+        <div class="play-tools">
+          <button id="play-totals" type="button" class="icon-button" aria-label="Show total scores" aria-pressed="true" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/>
+              <circle cx="12" cy="12" r="3"/>
+              <path class="icon-off" d="M4 20 20 4"/>
+            </svg>
+          </button>
+          <button id="play-expand" type="button" class="icon-button" aria-label="Full screen" aria-pressed="false" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="icon-off" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>
+              <path class="icon-on" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>
+            </svg>
+          </button>
+        </div>
       </div>
       <p id="play-empty" class="placeholder" hidden>No game in progress. <a href="#setup">Set up a game</a></p>
       <div id="play-game" hidden>

@@ -3,6 +3,7 @@ import {
   deleteTurn,
   editTurn,
   groupRounds,
+  lastTurnScore,
   loadGame,
   parseScore,
   playerTotal,
@@ -11,6 +12,7 @@ import {
   setCurrentPlayer,
 } from '../logic/game.js';
 import { loadPastGames } from '../logic/past-games.js';
+import { load, save } from '../logic/storage.js';
 import {
   animateItems,
   burst,
@@ -31,10 +33,12 @@ import { renderGraph } from './graph.js';
 const GRID_SCORES = Array.from({ length: 15 }, (_, index) => index + 1);
 // Completing a line of six, a Qwirkle, gives at least this many points.
 const BIG_SCORE = 12;
+const SHOW_TOTALS_KEY = 'show-totals';
 
 const heading = document.getElementById('play-heading');
 // Ad blockers may block files or hide elements with "fullscreen" in their names, so the button isn’t called that.
 const expandButton = document.getElementById('play-expand');
+const totalsButton = document.getElementById('play-totals');
 const empty = document.getElementById('play-empty');
 const gameSection = document.getElementById('play-game');
 const scoreboard = document.getElementById('play-players');
@@ -55,16 +59,26 @@ const turnForm = document.getElementById('turn-form');
 const turnInput = turnForm.elements.score;
 const turnError = document.getElementById('turn-error');
 
-function scoreboardItem(game, player, onChoose) {
+// What a player's card shows while the totals are hidden.
+function lastTurnText(score) {
+  if (score === null) {
+    return '–';
+  }
+  return score === 0 ? '0' : `+${score}`;
+}
+
+function scoreboardItem(game, player, showTotals, onChoose) {
   const item = element('li', '');
   const button = element('button', 'scoreboard-player');
   const total = playerTotal(game, player.id);
-  const label = `${player.name}, total ${total}`;
+  const lastScore = lastTurnScore(game, player.id);
+  const lastTurn = lastScore === null ? 'no turns yet' : `last turn ${scoreText(lastScore)}`;
+  const label = `${player.name}, ${showTotals ? `total ${total}` : lastTurn}`;
   button.type = 'button';
   button.append(
     playerBadge(player),
     element('span', 'scoreboard-name', player.name),
-    element('span', 'scoreboard-total', total),
+    element('span', 'scoreboard-total', showTotals ? total : lastTurnText(lastScore)),
   );
   if (player.id === game.currentPlayerId) {
     button.setAttribute('aria-current', 'true');
@@ -168,8 +182,18 @@ function startExpandButton() {
 export function startPlay(storage) {
   let editedTurnId = null;
 
+  function totalsShown() {
+    // An older index.html from the browser's cache has no button to show them again.
+    return !totalsButton || load(storage, SHOW_TOTALS_KEY, true);
+  }
+
+  function toggleTotals() {
+    status.textContent = save(storage, SHOW_TOTALS_KEY, !totalsShown()) ? '' : SAVE_ERROR;
+    render();
+  }
+
   // Shows what a change did to the drawn game. source is the control that scored a turn, if any.
-  function animateChange(previous, game, source) {
+  function animateChange(previous, game, showTotals, source) {
     game.players.forEach((player, index) => {
       const from = playerTotal(previous, player.id);
       const to = playerTotal(game, player.id);
@@ -177,7 +201,9 @@ export function startPlay(storage) {
         const card = scoreboard.children[index].firstElementChild;
         const total = card.querySelector('.scoreboard-total');
         const delay = source ? flyScore(gameSection, to - from, source, total) : 0;
-        countTo(total, from, to, delay);
+        if (showTotals) {
+          countTo(total, from, to, delay);
+        }
         if (source) {
           pop(total, 1.3, delay);
           ring(card, player.color, delay);
@@ -215,15 +241,24 @@ export function startPlay(storage) {
     showResult(finished, pastGames, celebrate);
     empty.hidden = Boolean(game || finished);
     gameSection.hidden = !game;
+    const showTotals = totalsShown();
+    if (totalsButton) {
+      totalsButton.hidden = !game;
+      totalsButton.setAttribute('aria-pressed', String(showTotals));
+    }
     heading.replaceChildren(...(game ? turnHeading(currentPlayer(game)) : [finished ? 'Final result' : 'Play']));
     // The buttons are replaced, so keep the keyboard focus on the same player.
     const focused = [...scoreboard.children].findIndex((item) => item.contains(document.activeElement));
-    scoreboard.replaceChildren(...(game?.players ?? []).map((player) => scoreboardItem(game, player, choosePlayer)));
+    scoreboard.setAttribute('aria-label', showTotals ? 'Players and total scores' : 'Players and last turn scores');
+    scoreboard.replaceChildren(...(game?.players ?? [])
+      .map((player) => scoreboardItem(game, player, showTotals, choosePlayer)));
     scoreboard.children[focused]?.firstElementChild.focus();
     const turns = game?.turns ?? [];
-    graphEmpty.hidden = turns.length > 0;
-    graph.hidden = turns.length === 0;
-    if (turns.length > 0) {
+    // The graph would give the totals away.
+    graph.hidden = turns.length === 0 || !showTotals;
+    graphEmpty.hidden = !graph.hidden;
+    graphEmpty.textContent = showTotals ? 'The graph starts with the first turn.' : 'Hidden together with the total scores.';
+    if (!graph.hidden) {
       renderGraph(graph, game, pastGames, { previous: animated ? previous : null });
     }
     historyEmpty.hidden = turns.length > 0;
@@ -233,7 +268,7 @@ export function startPlay(storage) {
       .reverse());
     if (animated) {
       animateItems(gameSection, historyList, oldItems);
-      animateChange(previous, game, source);
+      animateChange(previous, game, showTotals, source);
     }
   }
 
@@ -370,6 +405,7 @@ export function startPlay(storage) {
   turnForm.addEventListener('submit', saveTurn);
   turnInput.addEventListener('input', () => showTurnError(''));
   document.getElementById('turn-cancel').addEventListener('click', () => turnDialog.close());
+  totalsButton?.addEventListener('click', toggleTotals);
   startExpandButton();
   startEndGame(storage, (celebrate) => {
     open(celebrate);

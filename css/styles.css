@@ -157,7 +157,7 @@ main {
 
   .button-secondary:hover,
   .swap-button:hover,
-  .expand-button:hover,
+  .icon-button:hover,
   .scoreboard-player:not([aria-current="true"], :active):hover {
     background: var(--color-subtle);
   }
@@ -302,12 +302,17 @@ a.button-secondary {
 }
 
 /* The negative margins line the icon up with the page edge and keep the row as low as the heading. */
-.expand-button {
+.play-tools {
+  display: flex;
+  flex: none;
+  margin: -0.25rem -0.75rem -0.25rem 0;
+}
+
+.icon-button {
   display: grid;
   flex: none;
   place-items: center;
   width: var(--touch-size);
-  margin: -0.25rem -0.75rem -0.25rem 0;
   padding: 0;
   border: 0;
   border-radius: var(--radius);
@@ -315,7 +320,7 @@ a.button-secondary {
   color: var(--color-muted);
 }
 
-.expand-button svg {
+.icon-button svg {
   width: 1.5rem;
   height: 1.5rem;
   fill: none;
@@ -325,8 +330,8 @@ a.button-secondary {
   stroke-width: 1.75;
 }
 
-.expand-button[aria-pressed="false"] .expand-exit,
-.expand-button[aria-pressed="true"] .expand-enter {
+.icon-button[aria-pressed="false"] .icon-on,
+.icon-button[aria-pressed="true"] .icon-off {
   display: none;
 }
 

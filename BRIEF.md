@@ -9,6 +9,7 @@ Players of a Qwirkle game who want to record each turn's score and follow how th
 - **Game setup:** check which of the saved players are in this game and set their turn order.
 - **Play view:** score turn by turn using a grid of buttons from 1 to 15, plus entry of a custom score.
 - **Full screen:** a button in the upper right corner of the play view turns full screen on and off. It is left out in browsers that don't let a page go full screen.
+- **Hide total scores:** an eye button in the upper right corner of the play view hides the total scores during the game, so they don't spoil the result. Each player then shows the score of their last turn instead, and the graph is hidden. The turns stay in the history, and the final result always shows the scores. The choice is remembered, also for later games; totals are shown until it is changed.
 - **Swap / pass:** a "Swap / pass" button records 0 for the turn and moves to the next player.
 - **Turn order:** advances automatically after each turn; tap to override whose turn it is.
 - **History:** the list of turns is shown at the bottom of the play view, grouped in rounds with the latest first. A new round starts when a player who already had a turn in the round plays again. Any turn can be edited or deleted.
@@ -22,6 +23,7 @@ Players of a Qwirkle game who want to record each turn's score and follow how th
 Data is saved in the browser's local storage, with no server.
 - Saved players.
 - Past games: date, players, scores, turns (for the graph), who went out and winner or winners.
+- Whether total scores are shown during a game.
 - The unfinished game, which resumes automatically after a reload or a locked phone.
 
 ## Platform & stack

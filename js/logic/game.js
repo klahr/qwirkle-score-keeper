@@ -92,6 +92,11 @@ export function playerTotal(game, playerId) {
     .reduce((total, { score }) => total + score, 0);
 }
 
+// The score of the player's latest turn, 0 for a swap or pass, or null when they haven't had a turn.
+export function lastTurnScore(game, playerId) {
+  return game.turns.findLast((turn) => turn.playerId === playerId)?.score ?? null;
+}
+
 export function currentPlayer(game) {
   return game.players.find(({ id }) => id === game.currentPlayerId);
 }
